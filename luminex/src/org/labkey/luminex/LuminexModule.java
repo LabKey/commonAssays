@@ -46,7 +46,7 @@ public class LuminexModule extends DefaultModule
     @Override
     public @Nullable Double getSchemaVersion()
     {
-        return 26.000;
+        return 26.001;
     }
 
     @Override
@@ -100,7 +100,8 @@ public class LuminexModule extends DefaultModule
             LuminexDataHandler.TestCase.class,
             LuminexExcelParser.TestCase.class,
             LuminexRunAsyncContext.TestCase.class,
-            LuminexSaveExclusionsForm.TestCase.class
+            LuminexSaveExclusionsForm.TestCase.class,
+            SelectedRowsExclusions.TestCase.class
         );
     }
 
