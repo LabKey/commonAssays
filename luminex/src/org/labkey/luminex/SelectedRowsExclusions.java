@@ -98,8 +98,8 @@ public class SelectedRowsExclusions
 
     /**
      * Each selected well gets its own exclusion, except in a replicate group with summary rows, which can only be
-     * excluded as a whole, as in WellExclusionPanel. An existing replicate group exclusion absorbs all of the group's
-     * selected analytes.
+     * excluded as a whole, as in WellExclusionPanel, though its existing well exclusions are kept. An existing
+     * replicate group exclusion absorbs all of the group's selected analytes.
      *
      * @param existing existing well and replicate group exclusions for the selection's replicate groups
      * @param summaryGroups the selection's replicate groups that have summary rows, selected or not

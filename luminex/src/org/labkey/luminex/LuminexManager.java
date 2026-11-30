@@ -728,8 +728,7 @@ public class LuminexManager
         return excludedWellKeys;
     }
 
-    /** Create a simple object to use as a key, combining the three properties */
-    // The well keeps single-well exclusions in one replicate group from merging into one command
+    /** The well keeps single-well exclusions in one replicate group from merging into one command */
     private String createExclusionCommandKey(String dataFileHeaderKey, String description, String type, Double dilution, String well)
     {
         return dataFileHeaderKey  + "|" + description + "|" + type + "|" + dilution + "|" + well;
