@@ -660,9 +660,9 @@ public class LuminexController extends SpringActionController
 
     /** groupDilutions holds the summary row's dilution, or a raw row's when the group has no summary row. */
     private record GroupWells(Map<SelectedRowsExclusions.ReplicateGroup, Set<String>> wellValues, Set<SelectedRowsExclusions.ReplicateGroup> summaryGroups,
-                              Map<SelectedRowsExclusions.ReplicateGroup, Map<String, Double>> wellDilutions, Map<SelectedRowsExclusions.ReplicateGroup, Double> groupDilutions)
+                              Map<SelectedRowsExclusions.ReplicateGroup, Map<String, Float>> wellDilutions, Map<SelectedRowsExclusions.ReplicateGroup, Float> groupDilutions)
     {
-        public @Nullable Double getDilution(SelectedRowsExclusions.ReplicateGroup group, @Nullable String well)
+        public @Nullable Float getDilution(SelectedRowsExclusions.ReplicateGroup group, @Nullable String well)
         {
             return well != null ? wellDilutions.getOrDefault(group, Map.of()).get(well) : groupDilutions.get(group);
         }
@@ -783,7 +783,7 @@ public class LuminexController extends SpringActionController
                 props.put("dataId", command.getDataId());
                 props.put("dataFileName", dataFileNames.get(command.getDataId()));
                 props.put("plateId", plateIds.get(command.getDataId()));
-                Double dilution = groupWells.getDilution(exclusion.group(), exclusion.well());
+                Float dilution = groupWells.getDilution(exclusion.group(), exclusion.well());
                 props.put("dilution", dilution != null ? dilution.toString() : null); // JSON drops the ".0" the grid shows
                 props.put("description", command.getDescription());
                 props.put("type", command.getType());
@@ -881,7 +881,7 @@ public class LuminexController extends SpringActionController
                 groupWells.wellValues().computeIfAbsent(group, _ -> new HashSet<>()).add(well);
                 if (rs.getBoolean("Summary"))
                     groupWells.summaryGroups().add(group);
-                double dilution = rs.getDouble("Dilution");
+                float dilution = rs.getFloat("Dilution");
                 if (!rs.wasNull())
                 {
                     groupWells.wellDilutions().computeIfAbsent(group, _ -> new HashMap<>()).putIfAbsent(well, dilution);
