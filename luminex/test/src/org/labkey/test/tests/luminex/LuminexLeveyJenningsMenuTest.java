@@ -18,6 +18,13 @@ package org.labkey.test.tests.luminex;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
+import org.labkey.api.query.QueryKey;
+import org.labkey.remoteapi.CommandException;
+import org.labkey.remoteapi.Connection;
+import org.labkey.remoteapi.query.Filter;
+import org.labkey.remoteapi.query.SelectRowsCommand;
+import org.labkey.remoteapi.query.SelectRowsResponse;
+import org.labkey.remoteapi.query.UpdateRowsCommand;
 import org.labkey.test.Locator;
 import org.labkey.test.TestFileUtils;
 import org.labkey.test.TestTimeoutException;
@@ -25,14 +32,19 @@ import org.labkey.test.categories.Assays;
 import org.labkey.test.categories.Daily;
 import org.labkey.test.pages.luminex.LeveyJenningsMenuPage;
 import org.labkey.test.util.LogMethod;
+import org.labkey.test.util.TestUser;
 
 import java.io.File;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 @Category({Daily.class, Assays.class})
 public final class LuminexLeveyJenningsMenuTest extends LuminexTest
@@ -50,6 +62,15 @@ public final class LuminexLeveyJenningsMenuTest extends LuminexTest
 
     private static final Locator ISOTYPE_COMBO = Locator.id("isotype-combo-box");
     private static final Locator CONJUGATE_COMBO = Locator.id("conjugate-combo-box");
+
+    private static final TestUser SUBFOLDER_EDITOR = new TestUser("analyte_subfolder_editor@luminexljmenu.test");
+
+    @Override
+    protected void doCleanup(boolean afterTest) throws TestTimeoutException
+    {
+        _userHelper.deleteUsers(false, SUBFOLDER_EDITOR.getEmail());
+        super.doCleanup(afterTest);
+    }
 
     @BeforeClass
     public static void importRuns()
@@ -126,6 +147,88 @@ public final class LuminexLeveyJenningsMenuTest extends LuminexTest
         _extHelper.selectComboBoxItem("Isotype:", ISOTYPE_B);
         waitForFormElementToEqual(CONJUGATE_COMBO, CONJUGATE_A);
         assertElementPresent(Locator.extButtonEnabled("Apply"));
+    }
+
+    // GH Issue 1686: an editor in one folder can't update analytes owned by another folder, and an update can't rebind DataId
+    @Test
+    public void testAnalyteUpdatePermissions() throws Exception
+    {
+        final String schemaName = "assay.Luminex." + QueryKey.encodePart(TEST_ASSAY_LUM);
+        final String subfolderPath = getProjectName() + "/" + TEST_ASSAY_SUBFOLDER;
+        Connection connection = createDefaultConnection();
+
+        Map<String, Object> target = getAnalyteByName(connection, schemaName, "ENV1");
+        Map<String, Object> other = getAnalyteByName(connection, schemaName, "ENV6");
+        Object targetRowId = target.get("RowId");
+        Object targetDataId = target.get("Data");
+        Object originalThreshold = target.get("PositivityThreshold");
+        assertNotEquals("Test analytes should come from different runs", targetDataId, other.get("Data"));
+
+        log("Update a project analyte as an editor of the subfolder only");
+        SUBFOLDER_EDITOR.create(this).addPermission("Editor", subfolderPath);
+        SUBFOLDER_EDITOR.doWhileImpersonating(cn -> {
+            UpdateRowsCommand crossUpdate = new UpdateRowsCommand(schemaName, "Analyte");
+            crossUpdate.addRow(Map.of("RowId", targetRowId, "PositivityThreshold", 999));
+            try
+            {
+                crossUpdate.execute(cn, subfolderPath);
+                fail("Subfolder editor should not be able to update an analyte from the project");
+            }
+            catch (CommandException e)
+            {
+                log("Cross-folder analyte update rejected with status " + e.getStatusCode());
+            }
+        });
+        assertEquals("Cross-folder update should not change the analyte", originalThreshold, getAnalyteByRowId(connection, schemaName, targetRowId).get("PositivityThreshold"));
+
+        log("Attempt to rebind the analyte's DataId in its own folder");
+        UpdateRowsCommand rebindUpdate = new UpdateRowsCommand(schemaName, "Analyte");
+        rebindUpdate.addRow(Map.of("RowId", targetRowId, "PositivityThreshold", 999, "DataId", other.get("Data")));
+        try
+        {
+            rebindUpdate.execute(connection, getProjectName());
+            fail("Analyte update should not be able to change its DataId");
+        }
+        catch (CommandException e)
+        {
+            log("DataId rebind rejected with status " + e.getStatusCode());
+        }
+        Map<String, Object> afterRebind = getAnalyteByRowId(connection, schemaName, targetRowId);
+        assertEquals("Rejected update should not change the analyte's DataId", targetDataId, afterRebind.get("Data"));
+        assertEquals("Rejected update should not change the analyte's threshold", originalThreshold, afterRebind.get("PositivityThreshold"));
+
+        log("Update the analyte in its own folder");
+        UpdateRowsCommand ownUpdate = new UpdateRowsCommand(schemaName, "Analyte");
+        ownUpdate.addRow(Map.of("RowId", targetRowId, "PositivityThreshold", 999));
+        ownUpdate.execute(connection, getProjectName());
+        assertEquals("Analyte update in its own folder should apply", 999, ((Number) getAnalyteByRowId(connection, schemaName, targetRowId).get("PositivityThreshold")).intValue());
+
+        Map<String, Object> restore = new HashMap<>();
+        restore.put("RowId", targetRowId);
+        restore.put("PositivityThreshold", originalThreshold);
+        UpdateRowsCommand restoreUpdate = new UpdateRowsCommand(schemaName, "Analyte");
+        restoreUpdate.addRow(restore);
+        restoreUpdate.execute(connection, getProjectName());
+    }
+
+    private Map<String, Object> getAnalyteByName(Connection connection, String schemaName, String analyteName) throws Exception
+    {
+        return selectAnalyte(connection, schemaName, new Filter("Name", analyteName));
+    }
+
+    private Map<String, Object> getAnalyteByRowId(Connection connection, String schemaName, Object rowId) throws Exception
+    {
+        return selectAnalyte(connection, schemaName, new Filter("RowId", rowId));
+    }
+
+    private Map<String, Object> selectAnalyte(Connection connection, String schemaName, Filter filter) throws Exception
+    {
+        SelectRowsCommand select = new SelectRowsCommand(schemaName, "Analyte");
+        select.setColumns(List.of("RowId", "Data", "PositivityThreshold"));
+        select.addFilter(filter);
+        SelectRowsResponse response = select.execute(connection, getProjectName());
+        assertFalse("No analyte found for " + filter.getColumnName(), response.getRows().isEmpty());
+        return response.getRows().getFirst();
     }
 
     private LeveyJenningsMenuPage goToMenuPage()

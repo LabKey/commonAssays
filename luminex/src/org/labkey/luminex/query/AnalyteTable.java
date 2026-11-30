@@ -26,6 +26,8 @@ import org.labkey.api.data.Table;
 import org.labkey.api.data.TableInfo;
 import org.labkey.api.data.TableSelector;
 import org.labkey.api.exp.PropertyDescriptor;
+import org.labkey.api.exp.api.ExpData;
+import org.labkey.api.exp.api.ExperimentService;
 import org.labkey.api.exp.property.Domain;
 import org.labkey.api.exp.property.DomainProperty;
 import org.labkey.api.query.ExprColumn;
@@ -35,16 +37,20 @@ import org.labkey.api.query.LookupForeignKey;
 import org.labkey.api.query.PropertyForeignKey;
 import org.labkey.api.query.QueryUpdateService;
 import org.labkey.api.query.RowIdQueryUpdateService;
+import org.labkey.api.query.ValidationException;
 import org.labkey.api.security.User;
 import org.labkey.api.security.UserPrincipal;
 import org.labkey.api.security.permissions.Permission;
 import org.labkey.api.security.permissions.ReadPermission;
 import org.labkey.api.security.permissions.UpdatePermission;
+import org.labkey.api.view.NotFoundException;
+import org.labkey.api.view.UnauthorizedException;
 import org.labkey.api.assay.AbstractAssayProvider;
 import org.labkey.luminex.LuminexAssayProvider;
 import org.labkey.luminex.model.Analyte;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 /**
@@ -159,7 +165,10 @@ public class AnalyteTable extends AbstractLuminexTable
             @Override
             public Analyte get(User user, Container container, int key)
             {
-                return new TableSelector(LuminexProtocolSchema.getTableInfoAnalytes()).getObject(key, Analyte.class);
+                // GH Issue 1686: limit to this assay design's runs in folders within the table's container filter
+                SimpleFilter filter = new SimpleFilter(FieldKey.fromParts("RowId"), key);
+                filter.addClause(new SimpleFilter.SQLClause(_userSchema.createDataIdContainerFilterSQL("DataId", getContainerFilter()), FieldKey.fromParts("DataId")));
+                return new TableSelector(LuminexProtocolSchema.getTableInfoAnalytes(), filter, null).getObject(Analyte.class);
             }
 
             @Override
@@ -181,8 +190,21 @@ public class AnalyteTable extends AbstractLuminexTable
             }
 
             @Override
-            protected Analyte update(User user, Container container, Analyte newAnalyte, Integer oldKey)
+            protected Analyte update(User user, Container container, Analyte newAnalyte, Integer oldKey) throws ValidationException
             {
+                Analyte oldAnalyte = get(user, container, oldKey.intValue());
+                if (oldAnalyte == null)
+                    throw new NotFoundException("No analyte found for RowId " + oldKey + " in assay design '" + _userSchema.getProtocol().getName() + "'");
+
+                ExpData data = ExperimentService.get().getExpData(oldAnalyte.getDataId());
+                if (data == null || !data.getContainer().hasPermission(user, UpdatePermission.class))
+                    throw new UnauthorizedException("You do not have permission to update analyte " + oldKey);
+
+                if (newAnalyte.getRowId() != oldAnalyte.getRowId()
+                        || newAnalyte.getDataId() != oldAnalyte.getDataId()
+                        || !Objects.equals(newAnalyte.getLsid(), oldAnalyte.getLsid()))
+                    throw new ValidationException("The following properties should not be updated for an existing analyte: RowId, DataId, and LSID");
+
                 return Table.update(user, LuminexProtocolSchema.getTableInfoAnalytes(), newAnalyte, oldKey);
             }
         };
