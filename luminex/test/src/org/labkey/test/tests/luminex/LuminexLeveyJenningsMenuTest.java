@@ -89,7 +89,10 @@ public final class LuminexLeveyJenningsMenuTest extends LuminexTest
         // Standard1 (plus Standard1-CrossplateTitration, which is neither) with GS Analyte A and B
         importRun(4, TEST_ASSAY_LUM_FILE5, ISOTYPE_A, CONJUGATE_A, false);
 
-        SUBFOLDER_EDITOR.create(this).addPermission("Editor", getProjectName() + "/" + TEST_ASSAY_SUBFOLDER);
+        // Project Reader lets cross-folder control updates find the row, so they reach the owning folder's permission check
+        SUBFOLDER_EDITOR.create(this)
+                .addPermission("Editor", getProjectName() + "/" + TEST_ASSAY_SUBFOLDER)
+                .addPermission("Reader", getProjectName());
     }
 
     @Test
@@ -244,7 +247,7 @@ public final class LuminexLeveyJenningsMenuTest extends LuminexTest
             }
             catch (CommandException e)
             {
-                log("Cross-folder " + queryName + " update rejected with status " + e.getStatusCode());
+                assertEquals("Cross-folder " + queryName + " update should fail the owning folder's permission check", 403, e.getStatusCode());
             }
         });
         assertEquals("Cross-folder update should not change the " + queryName + " row", originalInclude,
@@ -260,7 +263,7 @@ public final class LuminexLeveyJenningsMenuTest extends LuminexTest
         }
         catch (CommandException e)
         {
-            log("Analyte rebind rejected with status " + e.getStatusCode());
+            assertEquals(queryName + " analyte rebind should fail validation", 400, e.getStatusCode());
         }
         selectControlRow(connection, schemaName, queryName, controlColumn, analyteId, controlId);
 

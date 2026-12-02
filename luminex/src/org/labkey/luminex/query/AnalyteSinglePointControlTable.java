@@ -16,6 +16,7 @@
 package org.labkey.luminex.query;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.labkey.api.data.ColumnInfo;
 import org.labkey.api.data.Container;
 import org.labkey.api.data.ContainerFilter;
@@ -28,6 +29,8 @@ import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.data.Table;
 import org.labkey.api.data.TableSelector;
+import org.labkey.api.exp.api.ExpRun;
+import org.labkey.api.exp.api.ExperimentService;
 import org.labkey.api.query.ExprColumn;
 import org.labkey.api.query.FieldKey;
 import org.labkey.api.query.InvalidKeyException;
@@ -207,8 +210,8 @@ public class AnalyteSinglePointControlTable extends AbstractLuminexTable
             {
                 SimpleFilter filter = new SimpleFilter(FieldKey.fromParts("AnalyteId"), key.getKey());
                 filter.addCondition(FieldKey.fromParts("SinglePointControlId"), key.getValue());
-                // GH Issue 1724: limit to this assay design's runs in readable folders; guide set saves span folders, so not the table's container filter
-                filter.addClause(new SimpleFilter.SQLClause(createContainerFilterSQL(new ContainerFilter.AllFolders(user)), FieldKey.fromParts("SinglePointControlId")));
+                // GH Issue 1724: limit to this assay design's runs in readable folders
+                filter.addClause(new SimpleFilter.SQLClause(createContainerFilterSQL(getReadableFoldersFilter(user)), FieldKey.fromParts("SinglePointControlId")));
                 return new TableSelector(LuminexProtocolSchema.getTableInfoAnalyteSinglePointControl(), filter, null).getObject(AnalyteSinglePointControl.class);
             }
 
@@ -219,9 +222,9 @@ public class AnalyteSinglePointControlTable extends AbstractLuminexTable
             }
 
             @Override
-            protected long getRunId(AnalyteSinglePointControl bean)
+            protected @Nullable ExpRun getRun(AnalyteSinglePointControl bean)
             {
-                return bean.getSinglePointControlFromId().getRunId();
+                return ExperimentService.get().getExpRun(bean.getSinglePointControlFromId().getRunId());
             }
 
             @Override

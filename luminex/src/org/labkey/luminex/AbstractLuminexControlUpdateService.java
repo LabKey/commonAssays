@@ -17,12 +17,12 @@ package org.labkey.luminex;
 
 import org.jetbrains.annotations.Nullable;
 import org.labkey.api.data.Container;
+import org.labkey.api.data.ContainerFilter;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.data.Table;
 import org.labkey.api.data.TableInfo;
 import org.labkey.api.data.TableSelector;
 import org.labkey.api.exp.api.ExpRun;
-import org.labkey.api.exp.api.ExperimentService;
 import org.labkey.api.query.AbstractBeanQueryUpdateService;
 import org.labkey.api.query.BatchValidationException;
 import org.labkey.api.query.FieldKey;
@@ -54,6 +54,8 @@ public abstract class AbstractLuminexControlUpdateService<Type extends AbstractL
     protected final LuminexProtocolSchema _userSchema;
     private final Class<Type> _typeClass;
     private final TableInfo _rawTable;
+    private ContainerFilter _readableFolders;
+    private User _readableFoldersUser;
 
     public AbstractLuminexControlUpdateService(AbstractLuminexTable queryTable, Class<Type> typeClass)
     {
@@ -106,7 +108,7 @@ public abstract class AbstractLuminexControlUpdateService<Type extends AbstractL
             throw new ValidationException("The analyte and control of an existing row can't be changed: " + oldKey);
 
         // GH Issue 1724: get() only limits the row to readable folders, and the table's permission check covers only the request folder
-        ExpRun run = ExperimentService.get().getExpRun(getRunId(bean));
+        ExpRun run = getRun(bean);
         if (run == null || !run.getContainer().hasPermission(user, UpdatePermission.class))
             throw new UnauthorizedException("You do not have permission to update this row: " + oldKey);
 
@@ -139,10 +141,22 @@ public abstract class AbstractLuminexControlUpdateService<Type extends AbstractL
 
     protected abstract void validate(Type bean, GuideSet guideSet, Analyte analyte) throws ValidationException;
 
+    /** Guide set saves span folders, so get() filters on every readable folder; kept per service because each AllFolders walks the folder tree once. */
+    protected ContainerFilter getReadableFoldersFilter(User user)
+    {
+        if (_readableFolders == null || !user.equals(_readableFoldersUser))
+        {
+            _readableFolders = new ContainerFilter.AllFolders(user);
+            _readableFoldersUser = user;
+        }
+        return _readableFolders;
+    }
+
     /** @return the (analyteId, controlId) key, in the same order as keyFromMap() */
     protected abstract Pair<Integer, Integer> keyFromBean(Type bean);
 
-    protected abstract long getRunId(Type bean);
+    /** @return the run whose folder get() filtered the row by */
+    protected abstract @Nullable ExpRun getRun(Type bean);
 
     @Override
     protected void delete(User user, Container container, Pair<Integer, Integer> key)
