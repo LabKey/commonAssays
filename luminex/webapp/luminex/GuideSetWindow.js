@@ -200,6 +200,8 @@ Ext4.define('LABKEY.luminex.GuideSetWindow', {
             schemaName: 'assay.Luminex.'+LABKEY.QueryKey.encodePart(this.assayName),
             queryName: 'CurveFit',
             column: 'CurveType',
+            // Issue 55287: runs may live outside the folder viewing the report (e.g. assay design in /Shared)
+            containerFilter: LABKEY.Query.containerFilter.allFolders,
             scope: this,
             success: function(results){
                 var curveTypes = results.values;
