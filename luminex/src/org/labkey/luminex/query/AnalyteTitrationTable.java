@@ -238,9 +238,22 @@ public class AnalyteTitrationTable extends AbstractCurveFitPivotTable
             {
                 SimpleFilter filter = new SimpleFilter(FieldKey.fromParts("AnalyteId"), key.getKey());
                 filter.addCondition(FieldKey.fromParts("TitrationId"), key.getValue());
+                // GH Issue 1724: limit to this assay design's runs in folders within the table's container filter
+                filter.addClause(new SimpleFilter.SQLClause(createContainerFilterSQL(getContainerFilter()), FieldKey.fromParts("AnalyteId")));
                 return new TableSelector(LuminexProtocolSchema.getTableInfoAnalyteTitration(), filter, null).getObject(AnalyteTitration.class);
             }
 
+            @Override
+            protected Pair<Integer, Integer> keyFromBean(AnalyteTitration bean)
+            {
+                return new Pair<>(bean.getAnalyteId(), bean.getTitrationId());
+            }
+
+            @Override
+            protected long getRunId(AnalyteTitration bean)
+            {
+                return bean.getTitrationFromId().getRunId();
+            }
 
             @Override
             protected void validate(AnalyteTitration bean, GuideSet guideSet, Analyte analyte) throws ValidationException

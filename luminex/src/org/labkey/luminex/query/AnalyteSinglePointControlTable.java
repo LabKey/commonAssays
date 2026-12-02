@@ -207,7 +207,21 @@ public class AnalyteSinglePointControlTable extends AbstractLuminexTable
             {
                 SimpleFilter filter = new SimpleFilter(FieldKey.fromParts("AnalyteId"), key.getKey());
                 filter.addCondition(FieldKey.fromParts("SinglePointControlId"), key.getValue());
+                // GH Issue 1724: limit to this assay design's runs in folders within the table's container filter
+                filter.addClause(new SimpleFilter.SQLClause(createContainerFilterSQL(getContainerFilter()), FieldKey.fromParts("SinglePointControlId")));
                 return new TableSelector(LuminexProtocolSchema.getTableInfoAnalyteSinglePointControl(), filter, null).getObject(AnalyteSinglePointControl.class);
+            }
+
+            @Override
+            protected Pair<Integer, Integer> keyFromBean(AnalyteSinglePointControl bean)
+            {
+                return new Pair<>(bean.getAnalyteId(), bean.getSinglePointControlId());
+            }
+
+            @Override
+            protected long getRunId(AnalyteSinglePointControl bean)
+            {
+                return bean.getSinglePointControlFromId().getRunId();
             }
 
             @Override

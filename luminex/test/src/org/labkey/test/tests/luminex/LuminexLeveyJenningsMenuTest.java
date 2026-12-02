@@ -88,6 +88,8 @@ public final class LuminexLeveyJenningsMenuTest extends LuminexTest
         importRun(3, TEST_ASSAY_MULTIPLE_STANDARDS_1, ISOTYPE_A, CONJUGATE_B, false);
         // Standard1 (plus Standard1-CrossplateTitration, which is neither) with GS Analyte A and B
         importRun(4, TEST_ASSAY_LUM_FILE5, ISOTYPE_A, CONJUGATE_A, false);
+
+        SUBFOLDER_EDITOR.create(this).addPermission("Editor", getProjectName() + "/" + TEST_ASSAY_SUBFOLDER);
     }
 
     @Test
@@ -165,7 +167,6 @@ public final class LuminexLeveyJenningsMenuTest extends LuminexTest
         assertNotEquals("Test analytes should come from different runs", targetDataId, other.get("Data"));
 
         log("Update a project analyte as an editor of the subfolder only");
-        SUBFOLDER_EDITOR.create(this).addPermission("Editor", subfolderPath);
         SUBFOLDER_EDITOR.doWhileImpersonating(cn -> {
             UpdateRowsCommand crossUpdate = new UpdateRowsCommand(schemaName, "Analyte");
             crossUpdate.addRow(Map.of("RowId", targetRowId, "PositivityThreshold", 999));
@@ -209,6 +210,91 @@ public final class LuminexLeveyJenningsMenuTest extends LuminexTest
         UpdateRowsCommand restoreUpdate = new UpdateRowsCommand(schemaName, "Analyte");
         restoreUpdate.addRow(restore);
         restoreUpdate.execute(connection, getProjectName());
+    }
+
+    // GH Issue 1724: an editor in one folder can't update titration or single point control QC rows owned by another folder
+    @Test
+    public void testControlUpdatePermissions() throws Exception
+    {
+        verifyControlUpdatePermissions("AnalyteTitration", "Titration", STANDARD1);
+        verifyControlUpdatePermissions("AnalyteSinglePointControl", "SinglePointControl", SINGLE_POINT_CONTROL);
+    }
+
+    private void verifyControlUpdatePermissions(String queryName, String controlColumn, String controlName) throws Exception
+    {
+        final String schemaName = "assay.Luminex." + QueryKey.encodePart(TEST_ASSAY_LUM);
+        final String subfolderPath = getProjectName() + "/" + TEST_ASSAY_SUBFOLDER;
+        Connection connection = createDefaultConnection();
+
+        Map<String, Object> target = selectControlRow(connection, schemaName, queryName, controlColumn, "ENV1", controlName);
+        Object analyteId = target.get("Analyte");
+        Object controlId = target.get(controlColumn);
+        Object otherAnalyteId = selectControlRow(connection, schemaName, queryName, controlColumn, "ENV2", controlName).get("Analyte");
+        boolean originalInclude = (Boolean) target.get("IncludeInGuideSetCalculation");
+        Map<String, Object> toggleRow = Map.of("Analyte", analyteId, controlColumn, controlId, "IncludeInGuideSetCalculation", !originalInclude);
+
+        log("Update a project " + queryName + " row as an editor of the subfolder only");
+        SUBFOLDER_EDITOR.doWhileImpersonating(cn -> {
+            UpdateRowsCommand crossUpdate = new UpdateRowsCommand(schemaName, queryName);
+            crossUpdate.addRow(toggleRow);
+            try
+            {
+                crossUpdate.execute(cn, subfolderPath);
+                fail("Subfolder editor should not be able to update a " + queryName + " row from the project");
+            }
+            catch (CommandException e)
+            {
+                log("Cross-folder " + queryName + " update rejected with status " + e.getStatusCode());
+            }
+        });
+        assertEquals("Cross-folder update should not change the " + queryName + " row", originalInclude,
+                selectControlRow(connection, schemaName, queryName, controlColumn, analyteId, controlId).get("IncludeInGuideSetCalculation"));
+
+        log("Attempt to rebind the " + queryName + " row's analyte in its own folder");
+        UpdateRowsCommand rebindUpdate = new UpdateRowsCommand(schemaName, queryName);
+        rebindUpdate.addRow(Map.of("Analyte", analyteId, controlColumn, controlId, "AnalyteId", otherAnalyteId));
+        try
+        {
+            rebindUpdate.execute(connection, getProjectName());
+            fail(queryName + " update should not be able to change its analyte");
+        }
+        catch (CommandException e)
+        {
+            log("Analyte rebind rejected with status " + e.getStatusCode());
+        }
+        selectControlRow(connection, schemaName, queryName, controlColumn, analyteId, controlId);
+
+        log("Update the " + queryName + " row in its own folder");
+        UpdateRowsCommand ownUpdate = new UpdateRowsCommand(schemaName, queryName);
+        ownUpdate.addRow(toggleRow);
+        ownUpdate.execute(connection, getProjectName());
+        assertEquals(queryName + " update in its own folder should apply", !originalInclude,
+                selectControlRow(connection, schemaName, queryName, controlColumn, analyteId, controlId).get("IncludeInGuideSetCalculation"));
+
+        UpdateRowsCommand restoreUpdate = new UpdateRowsCommand(schemaName, queryName);
+        restoreUpdate.addRow(Map.of("Analyte", analyteId, controlColumn, controlId, "IncludeInGuideSetCalculation", originalInclude));
+        restoreUpdate.execute(connection, getProjectName());
+    }
+
+    private Map<String, Object> selectControlRow(Connection connection, String schemaName, String queryName, String controlColumn, String analyteName, String controlName) throws Exception
+    {
+        return selectControlRow(connection, schemaName, queryName, controlColumn, new Filter("Analyte/Name", analyteName), new Filter(controlColumn + "/Name", controlName));
+    }
+
+    private Map<String, Object> selectControlRow(Connection connection, String schemaName, String queryName, String controlColumn, Object analyteId, Object controlId) throws Exception
+    {
+        return selectControlRow(connection, schemaName, queryName, controlColumn, new Filter("Analyte", analyteId), new Filter(controlColumn, controlId));
+    }
+
+    private Map<String, Object> selectControlRow(Connection connection, String schemaName, String queryName, String controlColumn, Filter analyteFilter, Filter controlFilter) throws Exception
+    {
+        SelectRowsCommand select = new SelectRowsCommand(schemaName, queryName);
+        select.setColumns(List.of("Analyte", controlColumn, "IncludeInGuideSetCalculation"));
+        select.addFilter(analyteFilter);
+        select.addFilter(controlFilter);
+        SelectRowsResponse response = select.execute(connection, getProjectName());
+        assertFalse("No " + queryName + " row found for " + analyteFilter.getValue() + "/" + controlFilter.getValue(), response.getRows().isEmpty());
+        return response.getRows().getFirst();
     }
 
     private Map<String, Object> getAnalyteByName(Connection connection, String schemaName, String analyteName) throws Exception

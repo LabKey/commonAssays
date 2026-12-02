@@ -21,6 +21,8 @@ import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.data.Table;
 import org.labkey.api.data.TableInfo;
 import org.labkey.api.data.TableSelector;
+import org.labkey.api.exp.api.ExpRun;
+import org.labkey.api.exp.api.ExperimentService;
 import org.labkey.api.query.AbstractBeanQueryUpdateService;
 import org.labkey.api.query.BatchValidationException;
 import org.labkey.api.query.FieldKey;
@@ -28,7 +30,9 @@ import org.labkey.api.query.InvalidKeyException;
 import org.labkey.api.query.QueryUpdateServiceException;
 import org.labkey.api.query.ValidationException;
 import org.labkey.api.security.User;
+import org.labkey.api.security.permissions.UpdatePermission;
 import org.labkey.api.util.Pair;
+import org.labkey.api.view.UnauthorizedException;
 import org.labkey.luminex.model.AbstractLuminexControlAnalyte;
 import org.labkey.luminex.model.Analyte;
 import org.labkey.luminex.model.GuideSet;
@@ -98,6 +102,14 @@ public abstract class AbstractLuminexControlUpdateService<Type extends AbstractL
     @Override
     protected Type update(User user, Container container, Type bean, Pair<Integer, Integer> oldKey) throws ValidationException
     {
+        if (!oldKey.equals(keyFromBean(bean)))
+            throw new ValidationException("The analyte and control of an existing row can't be changed: " + oldKey);
+
+        // GH Issue 1724: get() limits the row to the table's container filter, but permission was only checked on the request folder
+        ExpRun run = ExperimentService.get().getExpRun(getRunId(bean));
+        if (run == null || !run.getContainer().hasPermission(user, UpdatePermission.class))
+            throw new UnauthorizedException("You do not have permission to update this row: " + oldKey);
+
         Integer newGuideSetId = bean.getGuideSetId();
 
         if (newGuideSetId != null)
@@ -126,6 +138,11 @@ public abstract class AbstractLuminexControlUpdateService<Type extends AbstractL
     }
 
     protected abstract void validate(Type bean, GuideSet guideSet, Analyte analyte) throws ValidationException;
+
+    /** @return the (analyteId, controlId) key, in the same order as keyFromMap() */
+    protected abstract Pair<Integer, Integer> keyFromBean(Type bean);
+
+    protected abstract long getRunId(Type bean);
 
     @Override
     protected void delete(User user, Container container, Pair<Integer, Integer> key)
