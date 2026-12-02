@@ -105,7 +105,7 @@ public abstract class AbstractLuminexControlUpdateService<Type extends AbstractL
         if (!oldKey.equals(keyFromBean(bean)))
             throw new ValidationException("The analyte and control of an existing row can't be changed: " + oldKey);
 
-        // GH Issue 1724: get() limits the row to the table's container filter, but permission was only checked on the request folder
+        // GH Issue 1724: get() only limits the row to readable folders, and the table's permission check covers only the request folder
         ExpRun run = ExperimentService.get().getExpRun(getRunId(bean));
         if (run == null || !run.getContainer().hasPermission(user, UpdatePermission.class))
             throw new UnauthorizedException("You do not have permission to update this row: " + oldKey);

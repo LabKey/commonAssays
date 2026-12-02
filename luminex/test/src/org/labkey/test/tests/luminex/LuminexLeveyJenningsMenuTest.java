@@ -212,7 +212,7 @@ public final class LuminexLeveyJenningsMenuTest extends LuminexTest
         restoreUpdate.execute(connection, getProjectName());
     }
 
-    // GH Issue 1724: an editor in one folder can't update titration or single point control QC rows owned by another folder
+    // GH Issue 1724: only an editor of the owning folder can update titration or single point control QC rows, from any folder
     @Test
     public void testControlUpdatePermissions() throws Exception
     {
@@ -264,11 +264,12 @@ public final class LuminexLeveyJenningsMenuTest extends LuminexTest
         }
         selectControlRow(connection, schemaName, queryName, controlColumn, analyteId, controlId);
 
-        log("Update the " + queryName + " row in its own folder");
-        UpdateRowsCommand ownUpdate = new UpdateRowsCommand(schemaName, queryName);
-        ownUpdate.addRow(toggleRow);
-        ownUpdate.execute(connection, getProjectName());
-        assertEquals(queryName + " update in its own folder should apply", !originalInclude,
+        // Levey-Jennings guide set saves send rows from every folder without a container filter
+        log("Update the project " + queryName + " row from the subfolder as an editor of both");
+        UpdateRowsCommand permittedUpdate = new UpdateRowsCommand(schemaName, queryName);
+        permittedUpdate.addRow(toggleRow);
+        permittedUpdate.execute(connection, subfolderPath);
+        assertEquals(queryName + " update by an editor of the row's folder should apply", !originalInclude,
                 selectControlRow(connection, schemaName, queryName, controlColumn, analyteId, controlId).get("IncludeInGuideSetCalculation"));
 
         UpdateRowsCommand restoreUpdate = new UpdateRowsCommand(schemaName, queryName);
