@@ -15,8 +15,6 @@
  */
 package org.labkey.nab;
 
-import org.jmock.Expectations;
-import org.jmock.Mockery;
 import org.junit.Assert;
 import org.junit.Test;
 import org.labkey.api.assay.plate.Plate;
@@ -34,15 +32,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 public class PlateParserTests
 {
     private final double DELTA = 1e-8;
-    private final Mockery _context;
-
-    public PlateParserTests()
-    {
-        _context = new Mockery();
-    }
 
     public double[][] parse(FileLike file, Plate template) throws ExperimentException
     {
@@ -83,18 +78,10 @@ public class PlateParserTests
     // Create a plate template that has enough information to parse the data file
     public Plate template(String name, final int rows, final int columns)
     {
-        synchronized (_context)
-        {
-            final Plate template = _context.mock(Plate.class, name);
-            _context.checking(new Expectations()
-            {{
-                allowing(template).getRows();
-                will(returnValue(rows));
-                allowing(template).getColumns();
-                will(returnValue(columns));
-            }});
-            return template;
-        }
+        Plate template = mock(Plate.class, name);
+        when(template.getRows()).thenReturn(rows);
+        when(template.getColumns()).thenReturn(columns);
+        return template;
     }
 
     private static final List<Pair<String, String>> singlePlateTests = Arrays.asList(

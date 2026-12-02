@@ -17,9 +17,6 @@
 package org.labkey.luminex;
 
 import org.jetbrains.annotations.NotNull;
-import org.jmock.Expectations;
-import org.jmock.Mockery;
-import org.jmock.lib.legacy.ClassImposteriser;
 import org.labkey.api.collections.CollectionUtils;
 import org.labkey.api.data.BaseColumnInfo;
 import org.labkey.api.data.ColumnInfo;
@@ -43,6 +40,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class LuminexUnitTestContext extends AssayRunUploadForm<LuminexAssayProvider> implements LuminexRunContext
 {
@@ -80,32 +81,21 @@ public class LuminexUnitTestContext extends AssayRunUploadForm<LuminexAssayProvi
     {
         Map<DomainProperty, String> ret = new HashMap<>();
 
-        Mockery mock = new Mockery();
-        mock.setImposteriser(ClassImposteriser.INSTANCE);
-
-        final Domain domain = mock.mock(Domain.class);
-        mock.checking(new Expectations()
-        {{
-                allowing(domain).getTypeId();
-                will(returnValue(1));
-        }});
-
-        final DomainProperty domainProperty = mock.mock(DomainProperty.class);
-        mock.checking(new Expectations()
-        {{
-                allowing(domainProperty).getName();
-                will(returnValue("Name"));
-                allowing(domainProperty).getLabel();
-                will(returnValue("Name"));
-                allowing(domainProperty).getPropertyId();
-                will(returnValue(1));
-                allowing(domainProperty).getDomain();
-                will(returnValue(domain));
-        }});
-
-        ret.put(domainProperty, "Name of the Project");
+        ret.put(mockProperty("Name", "Name"), "Name of the Project");
 
         return ret;
+    }
+
+    private static DomainProperty mockProperty(String name, String label)
+    {
+        Domain domain = mock(Domain.class);
+        when(domain.getTypeId()).thenReturn(1);
+        DomainProperty domainProperty = mock(DomainProperty.class);
+        when(domainProperty.getName()).thenReturn(name);
+        when(domainProperty.getLabel()).thenReturn(label);
+        when(domainProperty.getPropertyId()).thenReturn(1);
+        when(domainProperty.getDomain()).thenReturn(domain);
+        return domainProperty;
     }
 
     @Override
@@ -119,29 +109,7 @@ public class LuminexUnitTestContext extends AssayRunUploadForm<LuminexAssayProvi
     {
         Map<DomainProperty, String> ret = new HashMap<>();
 
-        Mockery mock = new Mockery();
-        mock.setImposteriser(ClassImposteriser.INSTANCE);
-
-        final Domain domain = mock.mock(Domain.class);
-        mock.checking(new Expectations()
-        {{
-            allowing(domain).getTypeId();
-            will(returnValue(1));
-        }});
-        final DomainProperty domainProperty = mock.mock(DomainProperty.class);
-        mock.checking(new Expectations()
-        {{
-                allowing(domainProperty).getName();
-                will(returnValue("BatchName"));
-                allowing(domainProperty).getLabel();
-                will(returnValue("Batch Name"));
-                allowing(domainProperty).getPropertyId();
-                will(returnValue(1));
-                allowing(domainProperty).getDomain();
-                will(returnValue(domain));
-            }});
-
-        ret.put(domainProperty, "Name of the Batch");
+        ret.put(mockProperty("BatchName", "Batch Name"), "Name of the Batch");
 
         return ret;
     }
@@ -150,15 +118,8 @@ public class LuminexUnitTestContext extends AssayRunUploadForm<LuminexAssayProvi
     @Override
     public LuminexAssayProvider getProvider()
     {
-        Mockery mock = new Mockery();
-        mock.setImposteriser(ClassImposteriser.INSTANCE);
-
-        final LuminexAssayProvider provider = mock.mock(LuminexAssayProvider.class);
-        mock.checking(new Expectations()
-        {{
-                allowing(provider).getDataCollectors(with(any(Map.class)), with(any(AssayRunUploadForm.class)));
-                will(returnValue(Collections.emptyList()));
-        }});
+        LuminexAssayProvider provider = mock(LuminexAssayProvider.class);
+        when(provider.getDataCollectors(any(), any())).thenReturn(Collections.emptyList());
         return provider;
     }
 
@@ -167,30 +128,7 @@ public class LuminexUnitTestContext extends AssayRunUploadForm<LuminexAssayProvi
     {
         Map<DomainProperty, String> ret = new HashMap<>();
 
-        Mockery mock = new Mockery();
-        mock.setImposteriser(ClassImposteriser.INSTANCE);
-
-        final Domain domain = mock.mock(Domain.class);
-        mock.checking(new Expectations()
-        {{
-                allowing(domain).getTypeId();
-                will(returnValue(1));
-        }});
-
-        final DomainProperty domainProperty = mock.mock(DomainProperty.class);
-        mock.checking(new Expectations()
-        {{
-                allowing(domainProperty).getName();
-                will(returnValue("RunName"));
-                allowing(domainProperty).getLabel();
-                will(returnValue("Run Name"));
-                allowing(domainProperty).getPropertyId();
-                will(returnValue(1));
-                allowing(domainProperty).getDomain();
-                will(returnValue(domain));
-            }});
-
-        ret.put(domainProperty, "Name of the Run");
+        ret.put(mockProperty("RunName", "Run Name"), "Name of the Run");
 
         return ret;
     }
@@ -254,17 +192,9 @@ public class LuminexUnitTestContext extends AssayRunUploadForm<LuminexAssayProvi
     @Override @NotNull
     public ExpProtocol getProtocol()
     {
-        Mockery mock = new Mockery();
-        mock.setImposteriser(ClassImposteriser.INSTANCE);
-
-        final ExpProtocol expProtocol = mock.mock(ExpProtocol.class);
-        mock.checking(new Expectations()
-        {{
-                allowing(expProtocol).getRowId();
-                will(returnValue(100L));
-                allowing(expProtocol).getName();
-                will(returnValue(AssayRunAsyncContext.UNIT_TESTING_PROTOCOL_NAME));
-         }});
+        ExpProtocol expProtocol = mock(ExpProtocol.class);
+        when(expProtocol.getRowId()).thenReturn(100L);
+        when(expProtocol.getName()).thenReturn(AssayRunAsyncContext.UNIT_TESTING_PROTOCOL_NAME);
         return expProtocol;
     }
 
