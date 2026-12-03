@@ -16,6 +16,7 @@
 package org.labkey.luminex.query;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.labkey.api.data.ColumnInfo;
 import org.labkey.api.data.Container;
 import org.labkey.api.data.ContainerFilter;
@@ -29,6 +30,8 @@ import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.data.TableInfo;
 import org.labkey.api.data.TableSelector;
 import org.labkey.api.data.statistics.StatsService;
+import org.labkey.api.exp.api.ExpData;
+import org.labkey.api.exp.api.ExpRun;
 import org.labkey.api.exp.api.ExperimentService;
 import org.labkey.api.query.ExprColumn;
 import org.labkey.api.query.FieldKey;
@@ -238,9 +241,23 @@ public class AnalyteTitrationTable extends AbstractCurveFitPivotTable
             {
                 SimpleFilter filter = new SimpleFilter(FieldKey.fromParts("AnalyteId"), key.getKey());
                 filter.addCondition(FieldKey.fromParts("TitrationId"), key.getValue());
+                // GH Issue 1724: limit to this assay design's runs in readable folders
+                filter.addClause(new SimpleFilter.SQLClause(createContainerFilterSQL(getReadableFoldersFilter(user)), FieldKey.fromParts("AnalyteId")));
                 return new TableSelector(LuminexProtocolSchema.getTableInfoAnalyteTitration(), filter, null).getObject(AnalyteTitration.class);
             }
 
+            @Override
+            protected Pair<Integer, Integer> keyFromBean(AnalyteTitration bean)
+            {
+                return new Pair<>(bean.getAnalyteId(), bean.getTitrationId());
+            }
+
+            @Override
+            protected @Nullable ExpRun getRun(AnalyteTitration bean)
+            {
+                ExpData data = ExperimentService.get().getExpData(bean.getAnalyteFromId().getDataId());
+                return data == null ? null : data.getRun();
+            }
 
             @Override
             protected void validate(AnalyteTitration bean, GuideSet guideSet, Analyte analyte) throws ValidationException
