@@ -122,7 +122,6 @@ import org.labkey.api.util.DOM;
 import org.labkey.api.util.FileUtil;
 import org.labkey.api.util.Formats;
 import org.labkey.api.util.HtmlString;
-import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.LinkBuilder;
 import org.labkey.api.util.NetworkDrive;
 import org.labkey.api.util.OptionBuilder;
@@ -3276,16 +3275,11 @@ public class MS2Controller extends SpringActionController
             ActionURL currentURL = getViewContext().cloneActionURL();
 
             ProteinsView view = new ProteinsView(currentURL, run, form, proteins, new String[]{peptide.getTrimmedPeptide()}, null);
-            HtmlStringBuilder summary = HtmlStringBuilder.of();
-            summary.unsafeAppend("<p><span class=\"navPageHeader\">All protein sequences in FASTA file" + (run.getFastaIds().length > 1 ? "s" : "") + " ");
-            String delimiter = "";
+            List<String> fastaNames = new ArrayList<>();
             for (int i : run.getFastaIds())
-            {
-                summary.append(delimiter).append(org.labkey.api.protein.ProteinManager.getFastaFile(i).getFilename());
-                delimiter = ", ";
-            }
-            summary.append(" that contain the peptide " + peptide).unsafeAppend("</span></p>");
-            return new VBox(new HtmlView(summary), view);
+                fastaNames.add(org.labkey.api.protein.ProteinManager.getFastaFile(i).getFilename());
+            String summary = "All protein sequences in FASTA file" + (fastaNames.size() > 1 ? "s" : "") + " " + String.join(", ", fastaNames) + " that contain the peptide " + peptide;
+            return new VBox(new HtmlView(DOM.P(DOM.SPAN(DOM.cl("navPageHeader"), summary))), view);
         }
 
         @Override
