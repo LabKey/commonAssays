@@ -56,6 +56,7 @@ import org.labkey.api.util.HeartBeat;
 import org.labkey.api.util.JunitUtil;
 import org.labkey.api.util.PageFlowUtil;
 import org.labkey.api.util.Pair;
+import org.labkey.api.util.ResponseHelper;
 import org.labkey.api.util.URIUtil;
 import org.labkey.api.view.ActionURL;
 import org.labkey.api.view.HtmlView;
@@ -517,9 +518,9 @@ public class WellController extends BaseFlowController
 
     static void streamBytes(HttpServletResponse response, byte[] bytes, String contentType, long expires) throws IOException
     {
+        ResponseHelper.resetContent(response, ResponseHelper.CACHE_HEADERS);
         response.setDateHeader("Expires", expires);
         response.setContentType(contentType);
-        response.reset();
         response.getOutputStream().write(bytes);
     }
 
