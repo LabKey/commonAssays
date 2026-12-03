@@ -18,8 +18,6 @@ package org.labkey.ms2.pipeline;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jmock.Mockery;
-import org.jmock.lib.legacy.ClassImposteriser;
 import org.junit.Assert;
 import org.junit.Test;
 import org.labkey.api.exp.PropertyType;
@@ -670,21 +668,11 @@ public class TPPTask extends WorkDirectoryTask<TPPTask.Factory>
 
     public static class TestCase extends Assert
     {
-        private final Factory _factory;
-        private final PipelineJob _job;
-
-        public TestCase()
-        {
-            Mockery context = new Mockery();
-            context.setImposteriser(ClassImposteriser.INSTANCE);
-            _factory = context.mock(Factory.class);
-            _job = context.mock(PipelineJob.class);
-        }
-
         @Test
         public void testQuantAlgorithmSelection()
         {
-            TPPTask task = new TPPTask(_factory, _job);
+            // Algorithm selection never touches the factory or the job
+            TPPTask task = new TPPTask(null, null);
             assertNull(task.getQuantitionAlgorithm(Collections.singletonMap(ParameterNames.QUANTITATION_ALGORITHM, "Q3a")));
             assertEquals(QuantitationAlgorithm.libra, task.getQuantitionAlgorithm(Collections.singletonMap(ParameterNames.QUANTITATION_ALGORITHM, "libra")));
             assertEquals(QuantitationAlgorithm.xpress, task.getQuantitionAlgorithm(Collections.singletonMap(ParameterNames.QUANTITATION_ALGORITHM, "xpress")));
@@ -697,19 +685,19 @@ public class TPPTask extends WorkDirectoryTask<TPPTask.Factory>
             params1.put("pipeline quantitation, residue label mass", "4.027@[,4.027@K");
             params1.put("residue, modification mass", "28.029@K,28.029@[,57.02146@C");
             params1.put("residue, potential modification mass", "0.984016@N,15.99491@M,4.027@K,4.027@[");
-            assertArrayEquals(new String[]{"-X-nn,4.027 -nK,4.027 -d\"/pathToMzXML\""}, QuantitationAlgorithm.xpress.getCommand(params1, "/pathToMzXML", _factory, null));
+            assertArrayEquals(new String[]{"-X-nn,4.027 -nK,4.027 -d\"/pathToMzXML\""}, QuantitationAlgorithm.xpress.getCommand(params1, "/pathToMzXML", null, null));
 
             Map<String, String> params2 = new HashMap<>();
             params2.put("pipeline quantitation, residue label mass", "4.027@A,4.027@K");
             params2.put("residue, modification mass", "28.029@K,28.029@A,57.02146@C");
             params2.put("residue, potential modification mass", "0.984016@N,15.99491@M,4.027@K,4.027@A");
-            assertArrayEquals(new String[]{"-X-nA,4.027 -nK,4.027 -d\"/pathToMzXML\""}, QuantitationAlgorithm.xpress.getCommand(params2, "/pathToMzXML", _factory, null));
+            assertArrayEquals(new String[]{"-X-nA,4.027 -nK,4.027 -d\"/pathToMzXML\""}, QuantitationAlgorithm.xpress.getCommand(params2, "/pathToMzXML", null, null));
 
             Map<String, String> params3 = new HashMap<>();
             params3.put("pipeline quantitation, residue label mass", "4.027@]");
             params3.put("residue, modification mass", "28.029@K,28.029@],57.02146@C");
             params3.put("residue, potential modification mass", "0.984016@N,15.99491@M,4.027@K,4.027@]");
-            assertArrayEquals(new String[]{"-X-nc,4.027 -d\"/pathToMzXML\""}, QuantitationAlgorithm.xpress.getCommand(params3, "/pathToMzXML", _factory, null));
+            assertArrayEquals(new String[]{"-X-nc,4.027 -d\"/pathToMzXML\""}, QuantitationAlgorithm.xpress.getCommand(params3, "/pathToMzXML", null, null));
         }
     }
 }
