@@ -2004,9 +2004,9 @@ public class FlowSchema extends UserSchema implements UserSchema.HasContextualRo
         DbSchema flow = FlowManager.get().getSchema();
 
         SQLFragment select = generateFastFlowSqlFragment(c, typeid);
-        List<String> indexes = Arrays.asList(
-                "CREATE INDEX ix_rowid_${NAME} ON temp.${NAME} (RowId)",
-                "CREATE INDEX ix_objid_${NAME} ON temp.${NAME} (ObjectId)"
+        List<SQLFragment> indexes = Arrays.asList(
+                SQLFragment.unsafe("CREATE INDEX ix_rowid_${NAME} ON temp.${NAME} (RowId)"),
+                SQLFragment.unsafe("CREATE INDEX ix_objid_${NAME} ON temp.${NAME} (ObjectId)")
         );
 
         Supplier<String> uptodate = () -> String.valueOf(FlowManager.get().flowObjectModificationCount.get());
@@ -2142,9 +2142,9 @@ public class FlowSchema extends UserSchema implements UserSchema.HasContextualRo
         if (null == ics || !ics.hasCompleteBackground())
             return null;
 
-        List<String> indexes = Arrays.asList(
-                "CREATE INDEX ix_fg_${NAME} ON temp.${NAME} (fg)",
-                "CREATE INDEX ix_bg_${NAME} ON temp.${NAME} (bg)"
+        List<SQLFragment> indexes = Arrays.asList(
+                SQLFragment.unsafe("CREATE INDEX ix_fg_${NAME} ON temp.${NAME} (fg)"),
+                SQLFragment.unsafe("CREATE INDEX ix_bg_${NAME} ON temp.${NAME} (bg)")
         );
 
         Supplier<String> uptodate = () -> String.valueOf(FlowManager.get().flowObjectModificationCount.get());
