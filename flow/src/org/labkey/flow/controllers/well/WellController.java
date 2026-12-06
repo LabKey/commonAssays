@@ -17,7 +17,6 @@
 package org.labkey.flow.controllers.well;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.time.DateUtils;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 import org.jetbrains.annotations.NotNull;
@@ -52,10 +51,10 @@ import org.labkey.api.security.permissions.UpdatePermission;
 import org.labkey.api.security.roles.ReaderRole;
 import org.labkey.api.test.TestWhen;
 import org.labkey.api.util.ExceptionUtil;
-import org.labkey.api.util.HeartBeat;
 import org.labkey.api.util.JunitUtil;
 import org.labkey.api.util.PageFlowUtil;
 import org.labkey.api.util.Pair;
+import org.labkey.api.util.ResponseHelper;
 import org.labkey.api.util.URIUtil;
 import org.labkey.api.view.ActionURL;
 import org.labkey.api.view.HtmlView;
@@ -104,6 +103,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -493,8 +493,7 @@ public class WellController extends BaseFlowController
 
             if (bytes != null)
             {
-                streamBytes(getViewContext().getResponse(),
-                        bytes, "image/png", HeartBeat.currentTimeMillis() + DateUtils.MILLIS_PER_HOUR);
+                streamBytes(getViewContext().getResponse(), bytes, "image/png", Duration.ofHours(1));
             }
             return null;
         }
@@ -515,11 +514,14 @@ public class WellController extends BaseFlowController
         }
     }
 
-    static void streamBytes(HttpServletResponse response, byte[] bytes, String contentType, long expires) throws IOException
+    static void streamBytes(HttpServletResponse response, byte[] bytes, String contentType, @Nullable Duration cacheFor) throws IOException
     {
-        response.setDateHeader("Expires", expires);
+        ResponseHelper.resetContent(response, ResponseHelper.CACHE_HEADERS);
+        if (cacheFor != null)
+            ResponseHelper.setPrivate(response, cacheFor);
+        else
+            ResponseHelper.setNoCache(response);
         response.setContentType(contentType);
-        response.reset();
         response.getOutputStream().write(bytes);
     }
 
@@ -558,7 +560,7 @@ public class WellController extends BaseFlowController
             }
             else
             {
-                streamBytes(getViewContext().getResponse(), res.bytes, "image/png", 0);
+                streamBytes(getViewContext().getResponse(), res.bytes, "image/png", null);
             }
             return null;
         }
