@@ -24,7 +24,6 @@
 <%@ page import="org.labkey.api.security.permissions.UpdatePermission" %>
 <%@ page import="org.labkey.api.view.ActionURL" %>
 <%@ page import="org.labkey.api.view.ViewContext" %>
-<%@ page import="org.labkey.api.view.template.ClientDependencies" %>
 <%@ page import="org.labkey.flow.FlowPreference" %>
 <%@ page import="org.labkey.flow.controllers.executescript.ScriptOverview" %>
 <%@ page import="org.labkey.flow.data.FlowScript" %>
@@ -34,14 +33,6 @@
 <%@ page import="org.springframework.validation.BindException" %>
 <%@ page extends="org.labkey.api.jsp.JspBase" %>
 <%@ taglib prefix="labkey" uri="http://www.labkey.org/taglib" %>
-<%!
-    @Override
-    public void addClientDependencies(ClientDependencies dependencies)
-    {
-        // TODO: --Ext3-- This should be declared as part of the included views
-        dependencies.add("clientapi/ext3");
-    }
-%>
 <%
     final FlowScript script = (FlowScript)getModelBean();
     ViewContext context = getViewContext();

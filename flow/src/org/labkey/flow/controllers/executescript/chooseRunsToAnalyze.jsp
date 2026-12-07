@@ -33,8 +33,6 @@
     @Override
     public void addClientDependencies(ClientDependencies dependencies)
     {
-        // TODO: --Ext3-- This should be declared as part of the included views
-        dependencies.add("clientapi/ext3");
         // TODO: ColumnAnalyticsProvider dependencies should be coming from the ChooseRunsView data region
         dependencies.add("vis/vis");
         dependencies.add("vis/ColumnVisualizationAnalytics.js");

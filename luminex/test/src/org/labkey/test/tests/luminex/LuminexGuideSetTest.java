@@ -34,6 +34,7 @@ import org.labkey.test.TestFileUtils;
 import org.labkey.test.WebTestHelper;
 import org.labkey.test.categories.Assays;
 import org.labkey.test.categories.Daily;
+import org.labkey.test.components.bootstrap.ModalDialog;
 import org.labkey.test.pages.ReactAssayDesignerPage;
 import org.labkey.test.params.FieldDefinition;
 import org.labkey.test.util.DataRegionTable;
@@ -648,18 +649,15 @@ public final class LuminexGuideSetTest extends LuminexTest
         DataRegionTable drt = new DataRegionTable("Runs", getDriver());
         int rowIndex = drt.getRowIndexStrict("Name", runName);
         drt.link(rowIndex, "QCFlags").click();
-        _extHelper.waitForExt3Mask(WAIT_FOR_JAVASCRIPT);
+        ModalDialog dialog = new ModalDialog.ModalDialogFinder(getDriver()).withTitle("Run QC Flags").waitFor();
 
-        sleep(1500);
-        waitForText("Run QC Flags");
-
-        for(String flag : flags)
+        for (String flag : flags)
         {
-            Locator aucCheckBox = Locator.xpath("//div[text()='" + flag + "']/../../td/div/div[contains(@class, 'check')]");
-            click(aucCheckBox);
+            Locator.tag("tr").withChild(Locator.tagWithText("td", flag))
+                    .descendant(Locator.checkboxByName("enabled")).findElement(dialog).click();
         }
 
-        clickButton("Save");
+        clickAndWait(Locator.button("Save").findElement(dialog));
     }
 
     /*

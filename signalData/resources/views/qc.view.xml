@@ -1,7 +1,6 @@
 <view xmlns="http://labkey.org/data/xml/view" frame="none" title="Signal Data Quality Control">
     <dependencies>
         <dependency path="clientapi/ext4"/>
-        <dependency path="clientapi/ext3"/>
         <dependency path="vis/vis"/>
         <dependency path="signaldata/QCView/regression.js"/>
         <dependency path="signaldata/QCView/Stats.js"/>
