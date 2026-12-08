@@ -708,8 +708,10 @@ public abstract class LuminexTest extends BaseWebDriverTest
 
         //verify text is in expected form
         waitForText("Standard1 " + analyteName + " - " + isotype + " " + conjugate + " under threshold for AUC");
-        assertTextPresent("PCV", 3);
-        assertTextPresent("%CV", 1);
+        // Count visible dialog text; assertTextPresent counts page HTML, where the row aria-labels repeat the flag type
+        String dialogText = dialog.getComponentElement().getText();
+        assertEquals("PCV flags in QC flag dialog", 1, StringUtils.countMatches(dialogText, "PCV"));
+        assertEquals("%CV descriptions in QC flag dialog", 1, StringUtils.countMatches(dialogText, "%CV"));
 
         //verify unchecking a box removes the flag
         Locator aucCheckBox = Locator.tag("tr").withChild(Locator.tagWithText("td", "AUC"))
