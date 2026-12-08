@@ -38,6 +38,7 @@ import org.labkey.api.data.DisplayColumnFactory;
 import org.labkey.api.data.FilterInfo;
 import org.labkey.api.data.JdbcType;
 import org.labkey.api.data.MaterializedQueryHelper;
+import org.labkey.api.data.MaterializedQueryHelper.Index;
 import org.labkey.api.data.MutableColumnInfo;
 import org.labkey.api.data.NullColumnInfo;
 import org.labkey.api.data.RenderContext;
@@ -124,7 +125,6 @@ import org.labkey.flow.view.FlowQueryView;
 import org.springframework.validation.BindException;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -135,7 +135,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.function.Supplier;
 
 public class FlowSchema extends UserSchema implements UserSchema.HasContextualRoles
 {
@@ -2004,17 +2003,12 @@ public class FlowSchema extends UserSchema implements UserSchema.HasContextualRo
         DbSchema flow = FlowManager.get().getSchema();
 
         SQLFragment select = generateFastFlowSqlFragment(c, typeid);
-        List<String> indexes = Arrays.asList(
-                "CREATE INDEX ix_rowid_${NAME} ON temp.${NAME} (RowId)",
-                "CREATE INDEX ix_objid_${NAME} ON temp.${NAME} (ObjectId)"
-        );
-
-        Supplier<String> uptodate = () -> String.valueOf(FlowManager.get().flowObjectModificationCount.get());
-        return MaterializedQueryHelper.create("ffo",flow.getScope(),
-                select,
-                uptodate,
-                indexes,
-                30 * CacheManager.MINUTE);
+        return new MaterializedQueryHelper.Builder("ffo", flow.getScope(), select)
+                .addInvalidCheck(() -> String.valueOf(FlowManager.get().flowObjectModificationCount.get()))
+                .addIndex(Index.on("RowId"))
+                .addIndex(Index.on("ObjectId"))
+                .maxTimeToCache(30 * CacheManager.MINUTE)
+                .build();
     }
 
     @NotNull
@@ -2142,17 +2136,12 @@ public class FlowSchema extends UserSchema implements UserSchema.HasContextualRo
         if (null == ics || !ics.hasCompleteBackground())
             return null;
 
-        List<String> indexes = Arrays.asList(
-                "CREATE INDEX ix_fg_${NAME} ON temp.${NAME} (fg)",
-                "CREATE INDEX ix_bg_${NAME} ON temp.${NAME} (bg)"
-        );
-
-        Supplier<String> uptodate = () -> String.valueOf(FlowManager.get().flowObjectModificationCount.get());
-        return MaterializedQueryHelper.create("fbg",flow.getScope(),
-                null,
-                uptodate,
-                indexes,
-                30 * CacheManager.MINUTE);
+        return new MaterializedQueryHelper.Builder("fbg", flow.getScope(), null)
+                .addInvalidCheck(() -> String.valueOf(FlowManager.get().flowObjectModificationCount.get()))
+                .addIndex(Index.on("fg"))
+                .addIndex(Index.on("bg"))
+                .maxTimeToCache(30 * CacheManager.MINUTE)
+                .build();
     }
 
 
