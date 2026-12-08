@@ -36,6 +36,7 @@ import org.labkey.test.Locator;
 import org.labkey.test.TestFileUtils;
 import org.labkey.test.TestTimeoutException;
 import org.labkey.test.components.assay.AssayConstants;
+import org.labkey.test.components.bootstrap.ModalDialog;
 import org.labkey.test.components.html.BootstrapMenu;
 import org.labkey.test.components.html.Checkbox;
 import org.labkey.test.pages.ReactAssayDesignerPage;
@@ -703,29 +704,27 @@ public abstract class LuminexTest extends BaseWebDriverTest
     private void verifyQCFlagLink(String analyteName, String expectedFlag)
     {
         click(Locator.linkContainingText(expectedFlag).index(0));
-        _extHelper.waitForExt3Mask(WAIT_FOR_JAVASCRIPT);
-        sleep(1500);
-        assertTextPresent("PCV", 3);
-        assertTextPresent("%CV", 1);
+        ModalDialog dialog = new ModalDialog.ModalDialogFinder(getDriver()).withTitle("Run QC Flags").waitFor();
 
         //verify text is in expected form
         waitForText("Standard1 " + analyteName + " - " + isotype + " " + conjugate + " under threshold for AUC");
+        assertTextPresent("PCV", 3);
+        assertTextPresent("%CV", 1);
 
-        //verify unchecking a box  removes the flag
-        Locator aucCheckBox = Locator.xpath("//div[text()='AUC']/../../td/div/div[contains(@class, 'check')]");
-        click(aucCheckBox);
-        clickButton("Save", 0);
-        _extHelper.waitForExt3MaskToDisappear(WAIT_FOR_JAVASCRIPT);
+        //verify unchecking a box removes the flag
+        Locator aucCheckBox = Locator.tag("tr").withChild(Locator.tagWithText("td", "AUC"))
+                .descendant(Locator.checkboxByName("enabled"));
+        aucCheckBox.findElement(dialog).click();
+        clickAndWait(Locator.button("Save").findElement(dialog));
 
         Locator strikeoutAUC = Locator.xpath("//span[contains(@style, 'line-through') and  text()='AUC']");
         waitForElement(strikeoutAUC);
 
         //verify rechecking a box adds the flag back
         click(strikeoutAUC);
-        _extHelper.waitForExt3Mask(WAIT_FOR_JAVASCRIPT);
-        waitAndClick(aucCheckBox);
-        clickButton("Save", 0);
-        _extHelper.waitForExt3MaskToDisappear(WAIT_FOR_JAVASCRIPT);
+        dialog = new ModalDialog.ModalDialogFinder(getDriver()).withTitle("Run QC Flags").waitFor();
+        aucCheckBox.waitForElement(dialog, WAIT_FOR_JAVASCRIPT).click();
+        clickAndWait(Locator.button("Save").findElement(dialog));
         waitForText(expectedFlag);
         assertElementNotPresent(strikeoutAUC);
     }
