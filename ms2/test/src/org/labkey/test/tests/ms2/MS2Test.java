@@ -1205,8 +1205,7 @@ public class MS2Test extends AbstractMS2ImportTest
                 FROM ProteinGroups\s""";
 
         createQuery(getProjectName() + "/ms2folder", "GroupNumberTestCorrect", "ms2", sqlGroupNumberDisplay2 + "\n", "", false);
-        new SourceQueryPage(getDriver()).viewSource();
-        clickButton("Execute", 0);
+        new SourceQueryPage(getDriver()).viewSource().clickExecute();
         assertTextNotPresent(expectedError);
 
         navigateToFolder(FOLDER_NAME);
