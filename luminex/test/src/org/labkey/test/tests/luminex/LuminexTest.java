@@ -715,9 +715,7 @@ public abstract class LuminexTest extends BaseWebDriverTest
         assertEquals("%CV descriptions in QC flag dialog", 1, StringUtils.countMatches(dialogText, "%CV"));
 
         //verify unchecking a box removes the flag
-        Locator aucCheckBox = Locator.tag("tr").withChild(Locator.tagWithText("td", "AUC"))
-                .descendant(Locator.checkboxByName("enabled"));
-        aucCheckBox.findElement(dialog).click();
+        toggleQCFlag(dialog, "AUC");
         clickAndWait(Locator.button("Save").findElement(dialog));
 
         Locator strikeoutAUC = Locator.xpath("//span[contains(@style, 'line-through') and  text()='AUC']");
@@ -726,10 +724,18 @@ public abstract class LuminexTest extends BaseWebDriverTest
         //verify rechecking a box adds the flag back
         click(strikeoutAUC);
         dialog = new ModalDialog.ModalDialogFinder(getDriver()).withTitle("Run QC Flags").waitFor();
-        shortWait().until(ExpectedConditions.elementToBeClickable(aucCheckBox.waitForElement(dialog, WAIT_FOR_JAVASCRIPT))).click();
+        toggleQCFlag(dialog, "AUC");
         clickAndWait(Locator.button("Save").findElement(dialog));
         waitForText(expectedFlag);
         assertElementNotPresent(strikeoutAUC);
+    }
+
+    protected void toggleQCFlag(ModalDialog dialog, String flagType)
+    {
+        Locator checkbox = Locator.tag("tr").withChild(Locator.tagWithText("td", flagType))
+                .descendant(Locator.checkboxByName("enabled"));
+        // The dialog fades in, so its checkboxes exist before they can be clicked
+        shortWait().until(ExpectedConditions.elementToBeClickable(checkbox.waitForElement(dialog, WAIT_FOR_JAVASCRIPT))).click();
     }
 
     @LogMethod

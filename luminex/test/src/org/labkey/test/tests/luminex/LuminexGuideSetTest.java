@@ -653,8 +653,7 @@ public final class LuminexGuideSetTest extends LuminexTest
 
         for (String flag : flags)
         {
-            Locator.tag("tr").withChild(Locator.tagWithText("td", flag))
-                    .descendant(Locator.checkboxByName("enabled")).findElement(dialog).click();
+            toggleQCFlag(dialog, flag);
         }
 
         clickAndWait(Locator.button("Save").findElement(dialog));
