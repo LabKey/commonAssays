@@ -51,6 +51,7 @@ import org.labkey.test.util.PortalHelper;
 import org.labkey.test.util.QCAssayScriptHelper;
 import org.labkey.test.util.RReportHelper;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import java.io.File;
 import java.io.IOException;
@@ -725,7 +726,7 @@ public abstract class LuminexTest extends BaseWebDriverTest
         //verify rechecking a box adds the flag back
         click(strikeoutAUC);
         dialog = new ModalDialog.ModalDialogFinder(getDriver()).withTitle("Run QC Flags").waitFor();
-        aucCheckBox.waitForElement(dialog, WAIT_FOR_JAVASCRIPT).click();
+        shortWait().until(ExpectedConditions.elementToBeClickable(aucCheckBox.waitForElement(dialog, WAIT_FOR_JAVASCRIPT))).click();
         clickAndWait(Locator.button("Save").findElement(dialog));
         waitForText(expectedFlag);
         assertElementNotPresent(strikeoutAUC);
