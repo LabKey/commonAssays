@@ -709,7 +709,7 @@ public abstract class LuminexTest extends BaseWebDriverTest
         //verify text is in expected form
         waitForText("Standard1 " + analyteName + " - " + isotype + " " + conjugate + " under threshold for AUC");
         // Count visible dialog text; assertTextPresent counts page HTML, where the row aria-labels repeat the flag type
-        String dialogText = dialog.getComponentElement().getText();
+        String dialogText = dialog.getBodyText(); // Waits out the fade-in, during which raw getText() returns ""
         assertEquals("PCV flags in QC flag dialog", 1, StringUtils.countMatches(dialogText, "PCV"));
         assertEquals("%CV descriptions in QC flag dialog", 1, StringUtils.countMatches(dialogText, "%CV"));
 
