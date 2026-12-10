@@ -127,6 +127,7 @@ import org.labkey.api.util.NetworkDrive;
 import org.labkey.api.util.OptionBuilder;
 import org.labkey.api.util.PageFlowUtil;
 import org.labkey.api.util.Pair;
+import org.labkey.api.util.ResponseHelper;
 import org.labkey.api.util.ReturnURLString;
 import org.labkey.api.util.SafeToRenderEnum;
 import org.labkey.api.util.SelectBuilder;
@@ -3575,7 +3576,7 @@ public class MS2Controller extends SpringActionController
             ms2Run = form.validateRun();
 
             HttpServletResponse resp = getViewContext().getResponse();
-            resp.reset();
+            ResponseHelper.resetContent(resp);
             resp.setContentType("text/html; charset=UTF-8");
             String filename = FileUtil.makeFileNameWithTimestamp(protein.getBestName(), "htm");
             resp.setHeader("Content-disposition", "attachment; filename=\"" + filename +"\"");
@@ -3692,7 +3693,7 @@ public class MS2Controller extends SpringActionController
             }
 
             HttpServletResponse resp = getViewContext().getResponse();
-            resp.reset();
+            ResponseHelper.resetContent(resp);
             resp.setContentType("text/html; charset=UTF-8");
             String filename = FileUtil.makeFileNameWithTimestamp("ProteinCoverage", "htm");
             resp.setHeader("Content-disposition", "attachment; filename=\"" + filename +"\"");

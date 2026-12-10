@@ -18,6 +18,7 @@ package org.labkey.ms2;
 
 import org.labkey.api.util.DateUtil;
 import org.labkey.api.util.Formats.SafeDecimalFormat;
+import org.labkey.api.util.ResponseHelper;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -39,7 +40,7 @@ public abstract class AbstractTextSpectrumRenderer implements SpectrumRenderer
     {
         HttpServletResponse response = form.getViewContext().getResponse();
         // Flush any extraneous output (e.g., <CR><LF> from JSPs)
-        response.reset();
+        ResponseHelper.resetContent(response);
         String fileName = filenamePrefix + "_" + DateUtil.formatDateTime(new Date(), "yyyy-MM-dd-HH-mm-ss") + "." + extension;
         response.setContentType("text/plain");
         response.setHeader("Content-disposition", "attachment; filename=\"" + fileName + "\"");
