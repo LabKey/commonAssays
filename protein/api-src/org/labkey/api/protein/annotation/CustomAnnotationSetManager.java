@@ -106,7 +106,10 @@ public class CustomAnnotationSetManager
 
         try (DbScope.Transaction transaction = ProteinSchema.getSchema().getScope().ensureTransaction())
         {
-            new SqlExecutor(ProteinSchema.getSchema()).execute("DELETE FROM " + ProteinSchema.getTableInfoCustomAnnotation() + " WHERE CustomAnnotationSetId = ?", set.getCustomAnnotationSetId());
+            SQLFragment sql = new SQLFragment()
+                    .DELETE_FROM().append(ProteinSchema.getTableInfoCustomAnnotation())
+                    .WHERE().unsafeAppend("CustomAnnotationSetId = ?", set.getCustomAnnotationSetId());
+            new SqlExecutor(ProteinSchema.getSchema()).execute(sql);
             Table.delete(ProteinSchema.getTableInfoCustomAnnotationSet(), set.getCustomAnnotationSetId());
             transaction.commit();
         }

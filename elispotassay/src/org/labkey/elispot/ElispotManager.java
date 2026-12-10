@@ -26,6 +26,7 @@ import org.labkey.api.data.DbSchema;
 import org.labkey.api.data.DbSchemaType;
 import org.labkey.api.data.DbScope;
 import org.labkey.api.data.Filter;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SimpleFilter;
 import org.labkey.api.data.Table;
 import org.labkey.api.data.TableInfo;
@@ -169,8 +170,13 @@ public class ElispotManager
 
     protected SimpleFilter makeRunDataContainerClause(Container container)
     {
-        String str = "RunId IN (SELECT RowId FROM " + ExperimentService.get().getTinfoExperimentRun().getSelectName() + " WHERE Container = '" + container.getEntityId() + "')";
-        return new SimpleFilter(new SimpleFilter.SQLClause(str, new Object[]{}, FieldKey.fromString("RunId")));
+        SQLFragment sql = new SQLFragment()
+                .unsafeAppend("RunId IN (")
+                .SELECT().unsafeAppend("RowId")
+                .FROM().append(ExperimentService.get().getTinfoExperimentRun())
+                .WHERE().unsafeAppend("Container = ").appendValue(container)
+                .unsafeAppend(")");
+        return new SimpleFilter(new SimpleFilter.SQLClause(sql, FieldKey.fromString("RunId")));
     }
 
     public void deleteRunData(List<ExpData> datas)

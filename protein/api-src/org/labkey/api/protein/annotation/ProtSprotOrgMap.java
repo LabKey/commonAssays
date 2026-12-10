@@ -18,6 +18,7 @@ package org.labkey.api.protein.annotation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.labkey.api.data.DbScope;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SqlExecutor;
 import org.labkey.api.protein.ProteinSchema;
 import org.labkey.api.reader.TabLoader;
@@ -52,7 +53,7 @@ public class ProtSprotOrgMap
             _log.info("Reloading ProtSprotOrgMap");
             int orgLineCount = 0;
 
-            new SqlExecutor(ProteinSchema.getSchema()).execute("DELETE FROM " + ProteinSchema.getTableInfoSprotOrgMap());
+            new SqlExecutor(ProteinSchema.getSchema()).execute(new SQLFragment().DELETE_FROM().append(ProteinSchema.getTableInfoSprotOrgMap()));
 
             DbScope scope = ProteinSchema.getSchema().getScope();
 

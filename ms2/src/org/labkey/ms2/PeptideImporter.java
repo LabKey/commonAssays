@@ -182,10 +182,11 @@ public abstract class PeptideImporter extends MS2Importer
                 // Insert a row into the run/FASTA mapping table
                 new SqlExecutor(MS2Manager.getSchema()).execute(new SQLFragment("INSERT INTO " + MS2Manager.getTableInfoFastaRunMapping() + " (Run, FastaId) VALUES (?, ?)", _runId, fastaId));
 
-                _scoringAnalysis |= new SqlSelector(ProteinSchema.getSchema(),
-                        "SELECT ScoringAnalysis " +
-                                "FROM " + ProteinSchema.getTableInfoFastaFiles() + " " +
-                                "WHERE FastaId = ?", fastaId).getObject(Boolean.class);
+                SQLFragment scoringSql = new SQLFragment()
+                        .SELECT().unsafeAppend("ScoringAnalysis")
+                        .FROM().append(ProteinSchema.getTableInfoFastaFiles())
+                        .WHERE().unsafeAppend("FastaId = ?", fastaId);
+                _scoringAnalysis |= new SqlSelector(ProteinSchema.getSchema(), scoringSql).getObject(Boolean.class);
             }
         }
         finally

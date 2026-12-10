@@ -20,6 +20,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.Logger;
 import org.junit.Assert;
 import org.junit.Test;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SqlExecutor;
 import org.labkey.api.data.SqlSelector;
 import org.labkey.api.data.Table;
@@ -172,7 +173,11 @@ public class FastaDbLoader extends DefaultAnnotationLoader
             {
                 parse(logger, parsingStrategy, sharedIdentsStrategy);
 
-                new SqlExecutor(ProteinSchema.getSchema()).execute("UPDATE " + ProteinSchema.getTableInfoFastaFiles() + " SET Loaded = ? WHERE FastaId = ?", new Date(), associatedFastaId);
+                SQLFragment sql = new SQLFragment()
+                        .UPDATE().append(ProteinSchema.getTableInfoFastaFiles())
+                        .SET().unsafeAppend("Loaded = ?", new Date())
+                        .WHERE().unsafeAppend("FastaId = ?", associatedFastaId);
+                new SqlExecutor(ProteinSchema.getSchema()).execute(sql);
             }
             finally
             {
@@ -207,7 +212,11 @@ public class FastaDbLoader extends DefaultAnnotationLoader
         }
         else
         {
-            skipEntries = new SqlSelector(ProteinSchema.getSchema(), "SELECT RecordsProcessed FROM " + ProteinSchema.getTableInfoAnnotInsertions() + " WHERE InsertId = ?", currentInsertId).getObject(Integer.class);
+            SQLFragment sql = new SQLFragment()
+                    .SELECT().unsafeAppend("RecordsProcessed")
+                    .FROM().append(ProteinSchema.getTableInfoAnnotInsertions())
+                    .WHERE().unsafeAppend("InsertId = ?", currentInsertId);
+            skipEntries = new SqlSelector(ProteinSchema.getSchema(), sql).getObject(Integer.class);
         }
         //c.commit();
         return currentInsertId;
@@ -478,7 +487,10 @@ public class FastaDbLoader extends DefaultAnnotationLoader
     {
         String bfn = baseFileName(_file.toNioPathForRead().toFile().getPath());
 
-        try (ResultSet rs = new SqlSelector(ProteinSchema.getSchema(), "SELECT FastaId,FileName FROM " + ProteinSchema.getTableInfoFastaFiles()).getResultSet())
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("FastaId, FileName")
+                .FROM().append(ProteinSchema.getTableInfoFastaFiles());
+        try (ResultSet rs = new SqlSelector(ProteinSchema.getSchema(), sql).getResultSet())
         {
             while (rs.next())
             {
@@ -617,8 +629,11 @@ public class FastaDbLoader extends DefaultAnnotationLoader
                         logger.error("Can't find insert id {} in parse recovery.", currentInsertId);
                 }
 
-                skipEntries = new SqlSelector(ProteinSchema.getSchema(), "SELECT RecordsProcessed FROM " +
-                        ProteinSchema.getTableInfoAnnotInsertions() + " WHERE InsertId = ?", currentInsertId).getObject(Integer.class);
+                SQLFragment sql = new SQLFragment()
+                        .SELECT().unsafeAppend("RecordsProcessed")
+                        .FROM().append(ProteinSchema.getTableInfoAnnotInsertions())
+                        .WHERE().unsafeAppend("InsertId = ?", currentInsertId);
+                skipEntries = new SqlSelector(ProteinSchema.getSchema(), sql).getObject(Integer.class);
             }
 
             int protCount = 0;
@@ -658,9 +673,11 @@ public class FastaDbLoader extends DefaultAnnotationLoader
 
             if (protCount / 3 < negCount)
             {
-                new SqlExecutor(ProteinSchema.getSchema()).execute("UPDATE " + ProteinSchema.getTableInfoFastaFiles() +
-                        " SET ScoringAnalysis = ?" +
-                        " WHERE FastaId = ?", true, associatedFastaId);
+                SQLFragment sql = new SQLFragment()
+                        .UPDATE().append(ProteinSchema.getTableInfoFastaFiles())
+                        .SET().unsafeAppend("ScoringAnalysis = ?", true)
+                        .WHERE().unsafeAppend("FastaId = ?", associatedFastaId);
+                new SqlExecutor(ProteinSchema.getSchema()).execute(sql);
             }
 
             finalizeAnnotLoad();
@@ -703,7 +720,12 @@ public class FastaDbLoader extends DefaultAnnotationLoader
         String convertedName = getCanonicalPath(f);
         String hash = HashHelpers.hashFileContents(file);
 
-        Collection<FastaFile> files = new SqlSelector(ProteinSchema.getSchema(), "SELECT * FROM " + ProteinSchema.getTableInfoFastaFiles() + " WHERE FileChecksum = ? ORDER BY FastaId", hash).getCollection(FastaFile.class);
+        SQLFragment filesSql = new SQLFragment()
+                .SELECT().unsafeAppend("*")
+                .FROM().append(ProteinSchema.getTableInfoFastaFiles())
+                .WHERE().unsafeAppend("FileChecksum = ?", hash)
+                .ORDER_BY().unsafeAppend("FastaId");
+        Collection<FastaFile> files = new SqlSelector(ProteinSchema.getSchema(), filesSql).getCollection(FastaFile.class);
         FastaFile loadedFile = null;
 
         for (FastaFile fastaFile : files)
@@ -718,12 +740,19 @@ public class FastaDbLoader extends DefaultAnnotationLoader
             }
         }
 
-        Long existingProtFastasCount = new SqlSelector(ProteinSchema.getSchema(), "SELECT COUNT(*) FROM " + ProteinSchema.getTableInfoFastaLoads() + " WHERE FileChecksum = ?", hash).getObject(Long.class);
+        SQLFragment countSql = new SQLFragment()
+                .SELECT().unsafeAppend("COUNT(*)")
+                .FROM().append(ProteinSchema.getTableInfoFastaLoads())
+                .WHERE().unsafeAppend("FileChecksum = ?", hash);
+        Long existingProtFastasCount = new SqlSelector(ProteinSchema.getSchema(), countSql).getObject(Long.class);
 
         if (loadedFile != null && existingProtFastasCount != null && existingProtFastasCount > 0)
         {
-            String previousFileWithSameChecksum =
-                    new SqlSelector(ProteinSchema.getSchema(), "SELECT MIN(FileName) FROM " + ProteinSchema.getTableInfoFastaLoads() + " WHERE FileChecksum = ?", hash).getObject(String.class);
+            SQLFragment previousFileSql = new SQLFragment()
+                    .SELECT().unsafeAppend("MIN(FileName)")
+                    .FROM().append(ProteinSchema.getTableInfoFastaLoads())
+                    .WHERE().unsafeAppend("FileChecksum = ?", hash);
+            String previousFileWithSameChecksum = new SqlSelector(ProteinSchema.getSchema(), previousFileSql).getObject(String.class);
 
             if (convertedName.equals(previousFileWithSameChecksum))
                 log.info("FASTA file \"{}\" has already been imported", convertedName);

@@ -394,18 +394,19 @@ public abstract class MS2Importer
     }
 
 
-    private static final String _updateSeqIdSql;
+    private static final SQLFragment _updateSeqIdSql;
 
     static
     {
-        _updateSeqIdSql = "UPDATE " +
-                MS2Manager.getTableInfoPeptidesData() +
-                " SET SeqId = fs.SeqId\nFROM " +
-                ProteinSchema.getTableInfoFastaSequences() +
-                " fs WHERE Fraction = ? AND " +
-                MS2Manager.getTableInfoPeptidesData() +
-                ".Protein = fs.LookupString AND fs.FastaId = ? AND " +
-                MS2Manager.getTableInfoPeptidesData() + ".SeqId IS NULL";
+        TableInfo pd = MS2Manager.getTableInfoPeptidesData();
+        _updateSeqIdSql = new SQLFragment()
+                .UPDATE().append(pd)
+                .SET().unsafeAppend("SeqId = fs.SeqId")
+                .FROM().append(ProteinSchema.getTableInfoFastaSequences(), "fs")
+                .WHERE().unsafeAppend("Fraction = ?")
+                .AND().append(pd).unsafeAppend(".Protein = fs.LookupString")
+                .AND().unsafeAppend("fs.FastaId = ?")
+                .AND().append(pd).unsafeAppend(".SeqId IS NULL");
 
         /*
             UPDATE ms2.PeptidesData
@@ -417,17 +418,19 @@ public abstract class MS2Importer
     }
 
     // Issue 30322 - Optimize for ProteomeDiscoverer style protein names in pepXML files
-    private static final String _updateSpPrefixSeqIdSql;
+    private static final SQLFragment _updateSpPrefixSeqIdSql;
     static
     {
-        _updateSpPrefixSeqIdSql = "UPDATE " +
-                MS2Manager.getTableInfoPeptidesData() +
-                " SET SeqId = fs.SeqId\nFROM " +
-                ProteinSchema.getTableInfoFastaSequences() +
-                " fs WHERE Fraction = ? AND fs.LookupString LIKE " +
-                MS2Manager.getSqlDialect().concatenate("'sp|'", MS2Manager.getTableInfoPeptidesData() + ".Protein", "'|%'") +
-                " AND fs.FastaId = ? AND " +
-                MS2Manager.getTableInfoPeptidesData() + ".SeqId IS NULL";
+        TableInfo pd = MS2Manager.getTableInfoPeptidesData();
+        _updateSpPrefixSeqIdSql = new SQLFragment()
+                .UPDATE().append(pd)
+                .SET().unsafeAppend("SeqId = fs.SeqId")
+                .FROM().append(ProteinSchema.getTableInfoFastaSequences(), "fs")
+                .WHERE().unsafeAppend("Fraction = ?")
+                .AND().unsafeAppend("fs.LookupString LIKE ")
+                .append(MS2Manager.getSqlDialect().concatenate(SQLFragment.unsafe("'sp|'"), new SQLFragment().append(pd).unsafeAppend(".Protein"), SQLFragment.unsafe("'|%'")))
+                .AND().unsafeAppend("fs.FastaId = ?")
+                .AND().append(pd).unsafeAppend(".SeqId IS NULL");
 
         /*
             UPDATE ms2.PeptidesData
@@ -439,7 +442,7 @@ public abstract class MS2Importer
     }
 
 
-    private static final String _updateSwissProtSeqIdSql;
+    private static final SQLFragment _updateSwissProtSeqIdSql;
 
     static
     {
@@ -481,10 +484,10 @@ public abstract class MS2Importer
         sql.append(")");
         sql.append(" WHERE SeqId IS NULL AND Fraction = ?");
 
-        _updateSwissProtSeqIdSql = sql.getSQL();
+        _updateSwissProtSeqIdSql = sql;
     }
 
-    private static final String _updateSeqIdEndOfLookupStringSql;
+    private static final SQLFragment _updateSeqIdEndOfLookupStringSql;
 
     static
     {
@@ -538,7 +541,7 @@ public abstract class MS2Importer
         sql.append("            ms2.PeptidesData.Protein = x.Protein AND\n");
         sql.append("            ms2.PeptidesData.Fraction = ?");
 
-        _updateSeqIdEndOfLookupStringSql = sql.getSQL();
+        _updateSeqIdEndOfLookupStringSql = sql;
     }
 
     private static final SQLFragment _updateSequencePositionSql;
@@ -591,28 +594,28 @@ public abstract class MS2Importer
         {
             for (int fastaId : run.getFastaIds())
             {
-                int rowCount = executor.execute(_updateSeqIdSql, fraction.getFraction(), fastaId);
+                int rowCount = executor.execute(new SQLFragment(_updateSeqIdSql).addAll(fraction.getFraction(), fastaId));
                 _log.info("Set SeqId values for {} peptides{} based on exact protein name match for FASTA id {}", rowCount, fractionCount == 1 ? "" : (" for fraction " + ++i + " of " + fractionCount), fastaId);
             }
 
             for (int fastaId : run.getFastaIds())
             {
-                assert 3 == StringUtils.countMatches(_updateSwissProtSeqIdSql,"?");
-                int rowCount = executor.execute(_updateSwissProtSeqIdSql, fastaId, fastaId, fraction.getFraction());
+                assert 3 == StringUtils.countMatches(_updateSwissProtSeqIdSql.getSQL(), "?");
+                int rowCount = executor.execute(new SQLFragment(_updateSwissProtSeqIdSql).addAll(fastaId, fastaId, fraction.getFraction()));
                 _log.info("Set SeqId values for {} peptides{} based on protein identifier match from SwissProt database for FASTA id {}", rowCount, fractionCount == 1 ? "" : (" for fraction " + ++i + " of " + fractionCount), fastaId);
             }
 
             for (int fastaId : run.getFastaIds())
             {
-                assert 3 == StringUtils.countMatches(_updateSeqIdEndOfLookupStringSql, "?");
-                int rowCount = executor.execute(_updateSeqIdEndOfLookupStringSql, fraction.getFraction(), fastaId, fraction.getFraction());
+                assert 3 == StringUtils.countMatches(_updateSeqIdEndOfLookupStringSql.getSQL(), "?");
+                int rowCount = executor.execute(new SQLFragment(_updateSeqIdEndOfLookupStringSql).addAll(fraction.getFraction(), fastaId, fraction.getFraction()));
                 _log.info("Set SeqId values for {} peptides{} based on trailing FASTA header line for FASTA id {}", rowCount, fractionCount == 1 ? "" : (" for fraction " + ++i + " of " + fractionCount), fastaId);
             }
 
             for (int fastaId : run.getFastaIds())
             {
-                assert 2 == StringUtils.countMatches(_updateSpPrefixSeqIdSql, "?");
-                int rowCount = executor.execute(_updateSpPrefixSeqIdSql, fraction.getFraction(), fastaId);
+                assert 2 == StringUtils.countMatches(_updateSpPrefixSeqIdSql.getSQL(), "?");
+                int rowCount = executor.execute(new SQLFragment(_updateSpPrefixSeqIdSql).addAll(fraction.getFraction(), fastaId));
                 _log.info("Set SeqId values for {} peptides{} based on 'sp|' prefix name match for FASTA id {}", rowCount, fractionCount == 1 ? "" : (" for fraction " + ++i + " of " + fractionCount), fastaId);
             }
 
@@ -641,18 +644,26 @@ public abstract class MS2Importer
     }
 
 
-    private static final String _updateCountsSql = "UPDATE " + MS2Manager.getTableInfoRuns() +
-            " SET PeptideCount = (SELECT COUNT(*) AS PepCount FROM " + MS2Manager.getTableInfoPeptides() + " pep WHERE pep.run = " + MS2Manager.getTableInfoRuns() + ".run), " +
-                " NegativeHitCount = (SELECT COUNT(*) AS NegHitCount FROM " + MS2Manager.getTableInfoPeptides() + " pep WHERE pep.run = " + MS2Manager.getTableInfoRuns() + ".run AND pep.Protein LIKE ?) " +
-            " WHERE Run = ?";
-
     private void updateCounts(MS2Progress progress)
     {
         progress.getCumulativeTimer().setCurrentTask(Tasks.UpdateCounts);
 
         String negativeHitLike = ProteinService.NEGATIVE_HIT_PREFIX + "%";
 
-        new SqlExecutor(MS2Manager.getSchema()).execute(_updateCountsSql, negativeHitLike, _runId);
+        TableInfo runs = MS2Manager.getTableInfoRuns();
+        SQLFragment sql = new SQLFragment()
+                .UPDATE().append(runs)
+                .SET().unsafeAppend("PeptideCount = ").LP()
+                    .SELECT().unsafeAppend("COUNT(*) AS PepCount")
+                    .FROM().append(MS2Manager.getTableInfoPeptides(), "pep")
+                    .WHERE().unsafeAppend("pep.run = ").append(runs).unsafeAppend(".run").RP()
+                .unsafeAppend(", NegativeHitCount = ").LP()
+                    .SELECT().unsafeAppend("COUNT(*) AS NegHitCount")
+                    .FROM().append(MS2Manager.getTableInfoPeptides(), "pep")
+                    .WHERE().unsafeAppend("pep.run = ").append(runs).unsafeAppend(".run")
+                    .AND().unsafeAppend("pep.Protein LIKE ?", negativeHitLike).RP()
+                .WHERE().unsafeAppend("Run = ?", _runId);
+        new SqlExecutor(MS2Manager.getSchema()).execute(sql);
     }
 
 
@@ -700,8 +711,10 @@ public abstract class MS2Importer
 
     protected static void updateRunStatus(int run, String status, int statusId)
     {
-        new SqlExecutor(MS2Manager.getSchema()).execute("UPDATE " + MS2Manager.getTableInfoRuns() + " SET Status = ?, StatusId = ? WHERE Run = ?",
-                status, statusId, run);
+        new SqlExecutor(MS2Manager.getSchema()).execute(new SQLFragment()
+                .UPDATE().append(MS2Manager.getTableInfoRuns())
+                .SET().unsafeAppend("Status = ?, StatusId = ?", status, statusId)
+                .WHERE().unsafeAppend("Run = ?", run));
     }
 
 

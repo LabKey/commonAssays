@@ -34,7 +34,7 @@ public class GuessOrgBySharedHash extends Timer implements OrganismGuessStrategy
 
     static
     {
-        SQLFragment sql = new SQLFragment("SELECT ");
+        SQLFragment sql = SQLFragment.unsafe("SELECT ");
         sql.append(_schema.getSqlDialect().concatenate("o.genus", "' '", "o.species"));
         sql.append(" FROM ");
         sql.append(ProteinSchema.getTableInfoSequences(), "s");

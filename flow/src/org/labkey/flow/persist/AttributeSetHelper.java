@@ -233,15 +233,15 @@ public class AttributeSetHelper
         FlowManager mgr = FlowManager.get();
         int rowId = obj.getRowId();
 
-        String sqlKeywords = "SELECT flow.KeywordAttr.name, flow.keyword.KeywordId, flow.keyword.OriginalKeywordId, flow.keyword.value " +
+        SQLFragment sqlKeywords = SQLFragment.unsafe("SELECT flow.KeywordAttr.name, flow.keyword.KeywordId, flow.keyword.OriginalKeywordId, flow.keyword.value " +
                 "FROM flow.keyword " +
                 "INNER JOIN flow.KeywordAttr ON flow.keyword.OriginalKeywordId = flow.KeywordAttr.rowid " +
-                "WHERE flow.keyword.objectId = ?";
+                "WHERE flow.keyword.objectId = ?", rowId);
 
         final List<Integer> keywordIDs = new ArrayList<>();
         final Map<String, String> keywords = new TreeMap<>();
 
-        new SqlSelector(mgr.getSchema(), sqlKeywords, rowId).forEach(rs -> {
+        new SqlSelector(mgr.getSchema(), sqlKeywords).forEach(rs -> {
             String name = rs.getString(1);
             int preferredId = rs.getInt(2);
             String value = rs.getString(4);
@@ -254,7 +254,7 @@ public class AttributeSetHelper
 
         if (!keywordIDs.isEmpty())
         {
-            SQLFragment sqlKeywordAliaes = new SQLFragment("SELECT A.name AS PreferredName, B.Name AS AliasName\n" +
+            SQLFragment sqlKeywordAliaes = SQLFragment.unsafe("SELECT A.name AS PreferredName, B.Name AS AliasName\n" +
                     "FROM flow.KeywordAttr A\n" +
                     "INNER JOIN flow.KeywordAttr B\n" +
                     "ON A.RowId = B.Id\n" +
@@ -264,14 +264,14 @@ public class AttributeSetHelper
             new SqlSelector(mgr.getSchema(), sqlKeywordAliaes).forEach(rs -> attrs.addKeywordAlias(rs.getString(1), rs.getString(2)));
         }
 
-        String sqlStatistics = "SELECT flow.StatisticAttr.name, flow.statistic.StatisticId, flow.statistic.OriginalStatisticId, flow.statistic.value " +
+        SQLFragment sqlStatistics = SQLFragment.unsafe("SELECT flow.StatisticAttr.name, flow.statistic.StatisticId, flow.statistic.OriginalStatisticId, flow.statistic.value " +
                 "FROM flow.statistic " +
                 "INNER JOIN flow.StatisticAttr ON flow.statistic.OriginalStatisticId = flow.StatisticAttr.rowid " +
-                "WHERE flow.statistic.objectId = ?";
+                "WHERE flow.statistic.objectId = ?", rowId);
 
         final List<Integer> statisticIDs = new ArrayList<>();
 
-        new SqlSelector(mgr.getSchema(), sqlStatistics, rowId).forEach(rs -> {
+        new SqlSelector(mgr.getSchema(), sqlStatistics).forEach(rs -> {
             String name = rs.getString(1);
             int preferredId = rs.getInt(2);
             double value = rs.getDouble(4);
@@ -282,7 +282,7 @@ public class AttributeSetHelper
 
         if (!statisticIDs.isEmpty())
         {
-            SQLFragment sqlStatisticAliaes = new SQLFragment("SELECT A.name AS PreferredName, B.Name AS AliasName\n" +
+            SQLFragment sqlStatisticAliaes = SQLFragment.unsafe("SELECT A.name AS PreferredName, B.Name AS AliasName\n" +
                     "FROM flow.StatisticAttr A\n" +
                     "INNER JOIN flow.StatisticAttr B\n" +
                     "ON A.RowId = B.Id\n" +
@@ -292,26 +292,26 @@ public class AttributeSetHelper
             new SqlSelector(mgr.getSchema(), sqlStatisticAliaes).forEach(rs -> attrs.addStatisticAlias(new StatisticSpec(rs.getString(1)), new StatisticSpec(rs.getString(2))));
         }
 
-        String sqlGraphs;
+        SQLFragment sqlGraphs;
 
         if (!includeGraphBytes)
         {
-            sqlGraphs = "SELECT flow.GraphAttr.name, flow.graph.GraphId, flow.graph.OriginalGraphId " +
+            sqlGraphs = SQLFragment.unsafe("SELECT flow.GraphAttr.name, flow.graph.GraphId, flow.graph.OriginalGraphId " +
                     "FROM flow.graph " +
                     "INNER JOIN flow.GraphAttr ON flow.graph.OriginalGraphId = flow.GraphAttr.rowid " +
-                    "WHERE flow.graph.objectid = ?";
+                    "WHERE flow.graph.objectid = ?", rowId);
         }
         else
         {
-            sqlGraphs = "SELECT flow.GraphAttr.name, flow.graph.GraphId, flow.graph.OriginalGraphId, flow.graph.data " +
+            sqlGraphs = SQLFragment.unsafe("SELECT flow.GraphAttr.name, flow.graph.GraphId, flow.graph.OriginalGraphId, flow.graph.data " +
                     "FROM flow.graph " +
                     "INNER JOIN flow.GraphAttr ON flow.graph.OriginalGraphId = flow.GraphAttr.rowid " +
-                    "WHERE flow.graph.objectid = ?";
+                    "WHERE flow.graph.objectid = ?", rowId);
         }
 
         final List<Integer> graphIDs = new ArrayList<>();
 
-        new SqlSelector(mgr.getSchema(), sqlGraphs, rowId).forEach(rs -> {
+        new SqlSelector(mgr.getSchema(), sqlGraphs).forEach(rs -> {
             String name = rs.getString(1);
             int preferredId = rs.getInt(2);
 
@@ -330,7 +330,7 @@ public class AttributeSetHelper
 
         if (!graphIDs.isEmpty())
         {
-            SQLFragment sqlGraphAliaes = new SQLFragment("SELECT A.name AS PreferredName, B.Name AS AliasName\n" +
+            SQLFragment sqlGraphAliaes = SQLFragment.unsafe("SELECT A.name AS PreferredName, B.Name AS AliasName\n" +
                     "FROM flow.GraphAttr A\n" +
                     "INNER JOIN flow.GraphAttr B\n" +
                     "ON A.RowId = B.Id\n" +
