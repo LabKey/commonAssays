@@ -286,7 +286,7 @@ public class MS2Manager
         if (null != run)
             return run;
 
-        MS2Run[] runs = getRuns("Run = ? AND deleted = ?", runId, false);
+        MS2Run[] runs = getRuns(SQLFragment.unsafe("Run = ? AND deleted = ?", runId, false));
 
         if (runs != null && runs.length == 1)
         {
@@ -302,7 +302,7 @@ public class MS2Manager
     public static MS2Run getRunByFileName(String path, String fileName, Container c)
     {
         path = path.replace('\\', '/');
-        MS2Run[] runs = getRuns("LOWER(Path) = LOWER(?) AND LOWER(runs.FileName) = LOWER(?) AND Deleted = ? AND Container = ?", path, fileName, Boolean.FALSE, c.getId());
+        MS2Run[] runs = getRuns(SQLFragment.unsafe("LOWER(Path) = LOWER(?) AND LOWER(runs.FileName) = LOWER(?) AND Deleted = ? AND Container = ?", path, fileName, Boolean.FALSE, c.getId()));
         if (null == runs || runs.length == 0)
         {
             return null;
@@ -473,15 +473,6 @@ public class MS2Manager
 
     public static ProteinProphetFile getProteinProphetFile(FileLike f, Container c)
     {
-        String sql = "SELECT " +
-                getTableInfoProteinProphetFiles() + ".* FROM " +
-                getTableInfoProteinProphetFiles() + ", " +
-                getTableInfoRuns() + " WHERE " +
-                getTableInfoProteinProphetFiles() + ".FilePath = ? AND " +
-                getTableInfoProteinProphetFiles() + ".Run = " + getTableInfoRuns() + ".Run AND " +
-                getTableInfoRuns() + ".Container = ? AND " +
-                getTableInfoRuns() + ".Deleted = ?";
-
         File file = f.toNioPathForRead().toFile();
         String path;
         try
@@ -493,7 +484,14 @@ public class MS2Manager
             path = file.getAbsolutePath();
         }
 
-        return new SqlSelector(getSchema(), sql, path, c, Boolean.FALSE).getObject(ProteinProphetFile.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("ppf.*")
+                .FROM().append(getTableInfoProteinProphetFiles(), "ppf")
+                .INNER_JOIN().append(getTableInfoRuns(), "r").ON().unsafeAppend("ppf.Run = r.Run")
+                .WHERE().unsafeAppend("ppf.FilePath = ?", path)
+                .AND().unsafeAppend("r.Container = ?", c)
+                .AND().unsafeAppend("r.Deleted = ?", Boolean.FALSE);
+        return new SqlSelector(getSchema(), sql).getObject(ProteinProphetFile.class);
     }
 
     public static ProteinProphetFile getProteinProphetFileByRun(long runId)
@@ -508,24 +506,24 @@ public class MS2Manager
 
     private static ProteinProphetFile lookupProteinProphetFile(long id, String columnName)
     {
-        String sql = "SELECT " +
-                getTableInfoProteinProphetFiles() + ".* FROM " +
-                getTableInfoProteinProphetFiles() + ", " +
-                getTableInfoRuns() + " WHERE " +
-                getTableInfoProteinProphetFiles() + "." + columnName + " = ? AND " +
-                getTableInfoProteinProphetFiles() + ".Run = " + getTableInfoRuns() + ".Run AND " +
-                getTableInfoRuns() + ".Deleted = ?";
-
-        return new SqlSelector(getSchema(), sql, id, Boolean.FALSE).getObject(ProteinProphetFile.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("ppf.*")
+                .FROM().append(getTableInfoProteinProphetFiles(), "ppf")
+                .INNER_JOIN().append(getTableInfoRuns(), "r").ON().unsafeAppend("ppf.Run = r.Run")
+                .WHERE().appendDottedIdentifiers("ppf", columnName).unsafeAppend(" = ?", id)
+                .AND().unsafeAppend("r.Deleted = ?", Boolean.FALSE);
+        return new SqlSelector(getSchema(), sql).getObject(ProteinProphetFile.class);
     }
 
-    private static MS2Run[] getRuns(String whereClause, Object... params)
+    private static MS2Run[] getRuns(SQLFragment where)
     {
         List<MS2Run> runs = new ArrayList<>();
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("Container, Run, Description, Path, runs.FileName, Type, SearchEngine, MassSpecType, SearchEnzyme, Status, StatusId, Deleted, HasPeptideProphet, ExperimentRunLSID, PeptideCount, SpectrumCount, NegativeHitCount")
+                .FROM().append(getTableInfoRuns(), "runs")
+                .WHERE().append(where);
 
-        try (ResultSet rs = new SqlSelector(getSchema(),
-                    "SELECT Container, Run, Description, Path, runs.FileName, Type, SearchEngine, MassSpecType, SearchEnzyme, Status, StatusId, Deleted, HasPeptideProphet, ExperimentRunLSID, PeptideCount, SpectrumCount, NegativeHitCount FROM " + getTableInfoRuns() + " runs WHERE " + whereClause,
-                    params).getResultSet())
+        try (ResultSet rs = new SqlSelector(getSchema(), sql).getResultSet())
         {
             while (rs.next())
             {
@@ -693,7 +691,10 @@ public class MS2Manager
         if (newDescription == null || newDescription.isEmpty())
             return;
 
-        new SqlExecutor(getSchema()).execute("UPDATE " + getTableInfoRuns() + " SET Description=? WHERE Run = ?", newDescription, runId);
+        new SqlExecutor(getSchema()).execute(new SQLFragment()
+                .UPDATE().append(getTableInfoRuns())
+                .SET().unsafeAppend("Description = ?", newDescription)
+                .WHERE().unsafeAppend("Run = ?", runId));
 
         _removeRunsFromCache(Arrays.asList(runId));
     }
@@ -735,7 +736,11 @@ public class MS2Manager
 
     public static void markAsDeleted(Container c, User user)
     {
-        List<Long> runIds = new SqlSelector(getSchema(), "SELECT Run FROM " + getTableInfoRuns() + " WHERE Container=?", c).getArrayList(Long.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("Run")
+                .FROM().append(getTableInfoRuns())
+                .WHERE().unsafeAppend("Container = ?", c);
+        List<Long> runIds = new SqlSelector(getSchema(), sql).getArrayList(Long.class);
         markAsDeleted(runIds, c, user);
     }
 
@@ -784,7 +789,11 @@ public class MS2Manager
         cutOff.add(Calendar.DAY_OF_MONTH, -days);
         Date date = cutOff.getTime();
 
-        Integer[] runIds = new SqlSelector(getSchema(), "SELECT Run FROM " + getTableInfoRuns() + " WHERE Deleted = ? AND Modified <= ?", Boolean.TRUE, date).getArray(Integer.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("Run")
+                .FROM().append(getTableInfoRuns())
+                .WHERE().unsafeAppend("Deleted = ? AND Modified <= ?", Boolean.TRUE, date);
+        Integer[] runIds = new SqlSelector(getSchema(), sql).getArray(Integer.class);
 
         // Don't bother with the thread if there are no runs to delete... prevents "0 runs to purge" status message
         if (0 == runIds.length)
@@ -796,7 +805,7 @@ public class MS2Manager
 
     public static MS2Run getRunByExperimentRunLSID(String lsid)
     {
-        MS2Run[] runs = getRuns("ExperimentRunLSID = ? AND Deleted = ?", lsid, Boolean.FALSE);
+        MS2Run[] runs = getRuns(SQLFragment.unsafe("ExperimentRunLSID = ? AND Deleted = ?", lsid, Boolean.FALSE));
 
         if (runs != null && runs.length == 1)
         {
@@ -822,26 +831,27 @@ public class MS2Manager
 
     public static List<Protein> getProteinsForGroup(int rowId, int groupNumber, int indistinguishableCollectionId)
     {
-        String sql = "SELECT seq.SeqId, seq.ProtSequence AS Sequence, seq.Mass, seq.Description, seq.BestName, seq.BestGeneName, fs.LookupString FROM " +
-            getTableInfoProteinGroupMemberships() + " pgm," +
-            getTableInfoProteinGroups() + " pg, " +
-            getTableInfoProteinProphetFiles() + " ppf, " +
-            getTableInfoRuns() + " r, " +
-            getTableInfoFastaRunMapping() + " frm, " +
-            ProteinSchema.getTableInfoFastaSequences() + " fs, " +
-            ProteinSchema.getTableInfoSequences() + " seq " +
-            "WHERE pg.RowId = pgm.ProteinGroupId " +
-            "AND seq.SeqId = pgm.SeqId " +
-            "AND pg.ProteinProphetFileId = ppf.RowId " +
-            "AND ppf.Run = r.Run " +
-            "AND fs.FastaId = frm.FastaId " +
-            "AND frm.Run = r.Run " +
-            "AND fs.SeqId = seq.SeqId " +
-            "AND pg.GroupNumber = ? " +
-            "AND pg.IndistinguishableCollectionId = ? " +
-            "AND pg.ProteinProphetFileId = ?";
+        SQLFragment sql = new SQLFragment()
+            .SELECT().unsafeAppend("seq.SeqId, seq.ProtSequence AS Sequence, seq.Mass, seq.Description, seq.BestName, seq.BestGeneName, fs.LookupString")
+            .FROM().append(getTableInfoProteinGroupMemberships(), "pgm")
+            .COMMA().append(getTableInfoProteinGroups(), "pg")
+            .COMMA().append(getTableInfoProteinProphetFiles(), "ppf")
+            .COMMA().append(getTableInfoRuns(), "r")
+            .COMMA().append(getTableInfoFastaRunMapping(), "frm")
+            .COMMA().append(ProteinSchema.getTableInfoFastaSequences(), "fs")
+            .COMMA().append(ProteinSchema.getTableInfoSequences(), "seq")
+            .WHERE().unsafeAppend("pg.RowId = pgm.ProteinGroupId")
+            .AND().unsafeAppend("seq.SeqId = pgm.SeqId")
+            .AND().unsafeAppend("pg.ProteinProphetFileId = ppf.RowId")
+            .AND().unsafeAppend("ppf.Run = r.Run")
+            .AND().unsafeAppend("fs.FastaId = frm.FastaId")
+            .AND().unsafeAppend("frm.Run = r.Run")
+            .AND().unsafeAppend("fs.SeqId = seq.SeqId")
+            .AND().unsafeAppend("pg.GroupNumber = ?", groupNumber)
+            .AND().unsafeAppend("pg.IndistinguishableCollectionId = ?", indistinguishableCollectionId)
+            .AND().unsafeAppend("pg.ProteinProphetFileId = ?", rowId);
 
-        return new SqlSelector(getSchema(), sql, groupNumber, indistinguishableCollectionId, rowId).getArrayList(Protein.class);
+        return new SqlSelector(getSchema(), sql).getArrayList(Protein.class);
     }
 
     public static ProteinGroupWithQuantitation getProteinGroup(int proteinGroupId)
@@ -911,51 +921,67 @@ public class MS2Manager
     public static void purgeRun(int run)
     {
         clearRun(run);
-        new SqlExecutor(getSchema()).execute("DELETE FROM " + getTableInfoRuns() + " WHERE Run = ?", run);
+        new SqlExecutor(getSchema()).execute(new SQLFragment().DELETE_FROM().append(getTableInfoRuns()).WHERE().unsafeAppend("Run = ?", run));
     }
 
 
     // Clear contents of a single run, but not the run itself.  Used to re-import after a failed attempt and to purge runs.
     public static void clearRun(int run)
     {
-        Object[] params = new Object[] {run};
-        purgeProteinProphetFiles("IN (SELECT RowId FROM " + getTableInfoProteinProphetFiles() + " WHERE Run = ?" + ")", new Object[] {run});
+        purgeProteinProphetFiles(new SQLFragment()
+                .IN().LP()
+                .SELECT().unsafeAppend("RowId")
+                .FROM().append(getTableInfoProteinProphetFiles())
+                .WHERE().unsafeAppend("Run = ?", run).RP());
 
-        String runWhere = " WHERE Run = ?";
-        String fractionWhere = " WHERE Fraction IN (SELECT Fraction FROM " + getTableInfoFractions() + runWhere + ")";
-        String peptideFKWhere = " WHERE PeptideId IN (SELECT RowId FROM " + getTableInfoPeptidesData() + fractionWhere + ")";
+        SQLFragment runIs = SQLFragment.unsafe("Run = ?", run);
+        SQLFragment fractionIn = new SQLFragment()
+                .unsafeAppend("Fraction").IN().LP()
+                .SELECT().unsafeAppend("Fraction")
+                .FROM().append(getTableInfoFractions())
+                .WHERE().append(runIs).RP();
+        SQLFragment peptideIn = new SQLFragment()
+                .unsafeAppend("PeptideId").IN().LP()
+                .SELECT().unsafeAppend("RowId")
+                .FROM().append(getTableInfoPeptidesData())
+                .WHERE().append(fractionIn).RP();
 
         SqlExecutor executor = new SqlExecutor(getSchema());
-        executor.execute("DELETE FROM " + getTableInfoSpectraData() + fractionWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoQuantSummaries() + runWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoQuantitation() + peptideFKWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoITraqPeptideQuantitation() + peptideFKWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoPeptideProphetData() + peptideFKWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoPeptidesData() + fractionWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoPeptideProphetSummaries() + runWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoModifications() + runWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoFractions() + runWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoFastaRunMapping() + runWhere, params);
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoSpectraData()).WHERE().append(fractionIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoQuantSummaries()).WHERE().append(runIs));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoQuantitation()).WHERE().append(peptideIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoITraqPeptideQuantitation()).WHERE().append(peptideIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoPeptideProphetData()).WHERE().append(peptideIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoPeptidesData()).WHERE().append(fractionIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoPeptideProphetSummaries()).WHERE().append(runIs));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoModifications()).WHERE().append(runIs));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoFractions()).WHERE().append(runIs));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoFastaRunMapping()).WHERE().append(runIs));
     }
 
 
     public static void purgeProteinProphetFile(int rowId)
     {
-        purgeProteinProphetFiles("= ?", new Object[]{rowId});
+        purgeProteinProphetFiles(SQLFragment.unsafe("= ?", rowId));
     }
 
-    private static void purgeProteinProphetFiles(String rowIdComparison, Object[] params)
+    /** @param rowIdComparison predicate on a ProteinProphetFiles RowId, minus the column, e.g. "= ?" */
+    private static void purgeProteinProphetFiles(SQLFragment rowIdComparison)
     {
-        String proteinProphetFilesWhere = " WHERE ProteinProphetFileId " + rowIdComparison;
-        String proteinGroupsWhere = " WHERE ProteinGroupId IN (SELECT RowId FROM " + getTableInfoProteinGroups() + proteinProphetFilesWhere + ")";
+        SQLFragment fileIs = SQLFragment.unsafe("ProteinProphetFileId ").append(rowIdComparison);
+        SQLFragment groupIn = new SQLFragment()
+                .unsafeAppend("ProteinGroupId").IN().LP()
+                .SELECT().unsafeAppend("RowId")
+                .FROM().append(getTableInfoProteinGroups())
+                .WHERE().append(fileIs).RP();
 
         SqlExecutor executor = new SqlExecutor(getSchema());
-        executor.execute("DELETE FROM " + getTableInfoProteinQuantitation() + proteinGroupsWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoITraqProteinQuantitation() + proteinGroupsWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoPeptideMemberships() + proteinGroupsWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoProteinGroupMemberships() + proteinGroupsWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoProteinGroups() + proteinProphetFilesWhere, params);
-        executor.execute("DELETE FROM " + getTableInfoProteinProphetFiles() + " WHERE RowId " + rowIdComparison, params);
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoProteinQuantitation()).WHERE().append(groupIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoITraqProteinQuantitation()).WHERE().append(groupIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoPeptideMemberships()).WHERE().append(groupIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoProteinGroupMemberships()).WHERE().append(groupIn));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoProteinGroups()).WHERE().append(fileIs));
+        executor.execute(new SQLFragment().DELETE_FROM().append(getTableInfoProteinProphetFiles()).WHERE().unsafeAppend("RowId ").append(rowIdComparison));
     }
 
     public static MS2Fraction[] getFractions(long runId)
@@ -1024,7 +1050,11 @@ public class MS2Manager
 
     public static Pair<float[], float[]> getSpectrum(int fractionId, int scan) throws SpectrumException
     {
-        byte[] spectrumBytes = new SqlSelector(getSchema(), "SELECT Spectrum FROM " + getTableInfoSpectraData() + " WHERE Fraction = ? AND Scan = ?", fractionId, scan).getObject(byte[].class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("Spectrum")
+                .FROM().append(getTableInfoSpectraData())
+                .WHERE().unsafeAppend("Fraction = ? AND Scan = ?", fractionId, scan);
+        byte[] spectrumBytes = new SqlSelector(getSchema(), sql).getObject(byte[].class);
 
         if (null != spectrumBytes)
             return SpectrumImporter.byteArrayToFloatArrays(spectrumBytes);
@@ -1129,26 +1159,31 @@ public class MS2Manager
     {
         Map<String, String> stats = new HashMap<>(20);
 
-        addStats(stats, "successful", "Deleted = ? AND StatusId = 1", new Object[]{Boolean.FALSE});
-        addStats(stats, "failed", "Deleted = ? AND StatusId = 2", new Object[]{Boolean.FALSE});
-        addStats(stats, "deleted", "Deleted = ?", new Object[]{Boolean.TRUE});
+        addStats(stats, "successful", SQLFragment.unsafe("Deleted = ? AND StatusId = 1", Boolean.FALSE));
+        addStats(stats, "failed", SQLFragment.unsafe("Deleted = ? AND StatusId = 2", Boolean.FALSE));
+        addStats(stats, "deleted", SQLFragment.unsafe("Deleted = ?", Boolean.TRUE));
 
         // For in-process runs, actually count the current number of peptides & spectra; counts in Runs table aren't filled in until import is complete
-        addStatsWithCounting(stats, "inProcess", "Deleted = ? AND StatusId = 0", new Object[]{Boolean.FALSE});
+        addStatsWithCounting(stats, "inProcess", SQLFragment.unsafe("Deleted = ? AND StatusId = 0", Boolean.FALSE));
 
         Calendar now = Calendar.getInstance();
         now.add(Calendar.DAY_OF_MONTH, -days);
         Date date = now.getTime();
 
-        addStats(stats, "purged", "Deleted = ? AND Modified <= ?", new Object[]{Boolean.TRUE, date});
+        addStats(stats, "purged", SQLFragment.unsafe("Deleted = ? AND Modified <= ?", Boolean.TRUE, date));
 
         return stats;
     }
 
-    private static void addStats(Map<String, String> stats, String prefix, String whereSql, Object[] params)
+    private static void addStats(Map<String, String> stats, String prefix, SQLFragment where)
     {
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("COUNT(*) AS Runs, COALESCE(SUM(PeptideCount),0) AS Peptides, COALESCE(SUM(SpectrumCount),0) AS Spectra")
+                .FROM().append(getTableInfoRuns())
+                .WHERE().append(where);
+
         // TODO: Use getMap() instead of getResultSet()
-        try (ResultSet rs = new SqlSelector(getSchema(), "SELECT COUNT(*) AS Runs, COALESCE(SUM(PeptideCount),0) AS Peptides, COALESCE(SUM(SpectrumCount),0) AS Spectra FROM " + getTableInfoRuns() + " WHERE " + whereSql, params).getResultSet())
+        try (ResultSet rs = new SqlSelector(getSchema(), sql).getResultSet())
         {
             rs.next();
 
@@ -1163,11 +1198,24 @@ public class MS2Manager
     }
 
 
-    private static void addStatsWithCounting(Map<String, String> stats, String prefix, String whereSql, Object[] params)
+    private static void addStatsWithCounting(Map<String, String> stats, String prefix, SQLFragment where)
     {
-        Long inProcessRuns = new SqlSelector(getSchema(), "SELECT COUNT(*) FROM " + getTableInfoRuns() + " WHERE " + whereSql, params).getObject(Long.class);
-        Long inProcessPeptides = new SqlSelector(getSchema(), "SELECT COUNT(*) FROM " + getTableInfoPeptides() + " WHERE Run IN (SELECT Run FROM " + getTableInfoRuns() + " WHERE " + whereSql + ")", params).getObject(Long.class);
-        Long inProcessSpectra = new SqlSelector(getSchema(), "SELECT COUNT(*) FROM " + getTableInfoSpectra() + " WHERE Run IN (SELECT Run FROM " + getTableInfoRuns() + " WHERE " + whereSql + ")", params).getObject(Long.class);
+        SQLFragment runIds = new SQLFragment()
+                .SELECT().unsafeAppend("Run")
+                .FROM().append(getTableInfoRuns())
+                .WHERE().append(where);
+        Long inProcessRuns = new SqlSelector(getSchema(), new SQLFragment()
+                .SELECT().unsafeAppend("COUNT(*)")
+                .FROM().append(getTableInfoRuns())
+                .WHERE().append(where)).getObject(Long.class);
+        Long inProcessPeptides = new SqlSelector(getSchema(), new SQLFragment()
+                .SELECT().unsafeAppend("COUNT(*)")
+                .FROM().append(getTableInfoPeptides())
+                .WHERE().unsafeAppend("Run IN ").LP().append(runIds).RP()).getObject(Long.class);
+        Long inProcessSpectra = new SqlSelector(getSchema(), new SQLFragment()
+                .SELECT().unsafeAppend("COUNT(*)")
+                .FROM().append(getTableInfoSpectra())
+                .WHERE().unsafeAppend("Run IN ").LP().append(runIds).RP()).getObject(Long.class);
 
         stats.put(prefix + "Runs", df.format(inProcessRuns));
         stats.put(prefix + "Peptides", df.format(inProcessPeptides));
@@ -1240,7 +1288,11 @@ public class MS2Manager
 
     public static long getRunCount(Container c)
     {
-        return new SqlSelector(getSchema(), "SELECT COUNT(*) FROM " + getTableInfoRuns() + " WHERE Deleted = ? AND Container = ?", Boolean.FALSE, c).getObject(Long.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("COUNT(*)")
+                .FROM().append(getTableInfoRuns())
+                .WHERE().unsafeAppend("Deleted = ? AND Container = ?", Boolean.FALSE, c);
+        return new SqlSelector(getSchema(), sql).getObject(Long.class);
     }
 
     public static void validateRuns(List<MS2Run> runs, boolean requireSameType, User user) throws UnauthorizedException, RunListException

@@ -18,6 +18,7 @@ package org.labkey.api.protein.organism;
 
 import org.labkey.api.data.DbSchema;
 import org.labkey.api.data.RuntimeSQLException;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SqlSelector;
 import org.labkey.api.data.TableSelector;
 import org.labkey.api.protein.annotation.IdentifierType;
@@ -102,10 +103,11 @@ public class GuessOrgBySharedIdents extends Timer implements OrganismGuessStrate
         if (retVal != null)
             return retVal;
 
-        retVal = new SqlSelector(_schema,
-                "SELECT " + _schema.getSqlDialect().concatenate("genus", "' '", "species") + " FROM " + ProteinSchema.getTableInfoSprotOrgMap() + " " +
-                        " WHERE SprotSuffix=?",
-                pName).getObject(String.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().append(_schema.getSqlDialect().concatenate(SQLFragment.unsafe("genus"), SQLFragment.unsafe("' '"), SQLFragment.unsafe("species")))
+                .FROM().append(ProteinSchema.getTableInfoSprotOrgMap())
+                .WHERE().unsafeAppend("SprotSuffix = ?", pName);
+        retVal = new SqlSelector(_schema, sql).getObject(String.class);
         _sprotCache.put(pName, retVal != null ? retVal : CACHED_MISS_VALUE);
         return retVal;
     }

@@ -17,6 +17,7 @@
 package org.labkey.api.protein.organism;
 
 import org.labkey.api.data.DbSchema;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SqlSelector;
 import org.labkey.api.protein.ProteinPlus;
 import org.labkey.api.protein.ProteinSchema;
@@ -32,20 +33,29 @@ public class GuessOrgByParsing extends Timer implements OrganismGuessStrategy
     private static final DbSchema _schema = ProteinSchema.getSchema();
     private static final String CACHED_MISS_VALUE = "GuessOrgByParsing.CACHED_MISS_VALUE";
 
-    private static final String _organismFromTaxIdSql =
-                                    "SELECT " + _schema.getSqlDialect().concatenate("genus", "' '", "species") + " FROM " +
-                                            ProteinSchema.getTableInfoOrganisms() +
-                                            " WHERE identid = (SELECT identid FROM " +
-                                            ProteinSchema.getTableInfoIdentifiers() +
-                                            " WHERE identifier=? AND identtypeid = " + getNcbiId() + ")";
+    private static SQLFragment getOrganismFromTaxIdSql(String taxid)
+    {
+        return new SQLFragment()
+                .SELECT().append(_schema.getSqlDialect().concatenate(SQLFragment.unsafe("genus"), SQLFragment.unsafe("' '"), SQLFragment.unsafe("species")))
+                .FROM().append(ProteinSchema.getTableInfoOrganisms())
+                .WHERE().unsafeAppend("identid = ").LP()
+                .SELECT().unsafeAppend("identid")
+                .FROM().append(ProteinSchema.getTableInfoIdentifiers())
+                .WHERE().unsafeAppend("identifier = ? AND identtypeid = ?", taxid, getNcbiId()).RP();
+    }
 
     private static Integer _ncbiId = null;
 
     public static Integer getNcbiId()
     {
         if (null == _ncbiId)
-            _ncbiId = new SqlSelector(_schema,
-                "SELECT identtypeid FROM " + ProteinSchema.getTableInfoIdentTypes() + " WHERE Name='NCBI Taxonomy'").getObject(Integer.class);
+        {
+            SQLFragment sql = new SQLFragment()
+                    .SELECT().unsafeAppend("identtypeid")
+                    .FROM().append(ProteinSchema.getTableInfoIdentTypes())
+                    .WHERE().unsafeAppend("Name = 'NCBI Taxonomy'");
+            _ncbiId = new SqlSelector(_schema, sql).getObject(Integer.class);
+        }
 
         return _ncbiId;
     }
@@ -75,7 +85,7 @@ public class GuessOrgByParsing extends Timer implements OrganismGuessStrategy
 
                 if (!cachedMiss)
                 {
-                    retVal = new SqlSelector(_schema, _organismFromTaxIdSql, taxid).getObject(String.class);
+                    retVal = new SqlSelector(_schema, getOrganismFromTaxIdSql(taxid)).getObject(String.class);
 
                     _cache.put(taxid, retVal != null ? retVal : CACHED_MISS_VALUE);
                     if (retVal != null)

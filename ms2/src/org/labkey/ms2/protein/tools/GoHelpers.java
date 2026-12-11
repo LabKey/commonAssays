@@ -26,7 +26,11 @@ public class GoHelpers
 {
     private static String getGODefinitionFromId(int id)
     {
-        return new SqlSelector(ProteinSchema.getSchema(), "SELECT TermDefinition FROM " + ProteinSchema.getTableInfoGoTermDefinition() + " WHERE TermId=?", id).getObject(String.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("TermDefinition")
+                .FROM().append(ProteinSchema.getTableInfoGoTermDefinition())
+                .WHERE().unsafeAppend("TermId = ?", id);
+        return new SqlSelector(ProteinSchema.getSchema(), sql).getObject(String.class);
     }
 
     public static String getGODefinitionFromAcc(String acc)
@@ -36,7 +40,11 @@ public class GoHelpers
 
     public static int getGOIdFromAcc(String acc)
     {
-        Integer goId = new SqlSelector(ProteinSchema.getSchema(), "SELECT Id FROM " + ProteinSchema.getTableInfoGoTerm() + " WHERE Acc = ?", acc).getObject(Integer.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("Id")
+                .FROM().append(ProteinSchema.getTableInfoGoTerm())
+                .WHERE().unsafeAppend("Acc = ?", acc);
+        Integer goId = new SqlSelector(ProteinSchema.getSchema(), sql).getObject(Integer.class);
 
         return (null == goId ? 0 : goId);
     }
@@ -109,7 +117,11 @@ public class GoHelpers
         {
             if (gTypeC == 0 || gTypeF == 0 || gTypeP == 0)
             {
-                new SqlSelector(ProteinSchema.getSchema(), "SELECT annottypeid,name FROM " + ProteinSchema.getTableInfoAnnotationTypes() + " WHERE name in ('GO_C','GO_F','GO_P')").forEach(rs -> {
+                SQLFragment sql = new SQLFragment()
+                        .SELECT().unsafeAppend("annottypeid, name")
+                        .FROM().append(ProteinSchema.getTableInfoAnnotationTypes())
+                        .WHERE().unsafeAppend("name IN ('GO_C', 'GO_F', 'GO_P')");
+                new SqlSelector(ProteinSchema.getSchema(), sql).forEach(rs -> {
                     int antypeid = rs.getInt(1);
                     String gt = rs.getString(2);
                     if (gt.equals("GO_C"))
