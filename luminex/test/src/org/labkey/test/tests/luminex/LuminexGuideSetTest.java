@@ -38,6 +38,7 @@ import org.labkey.test.components.bootstrap.ModalDialog;
 import org.labkey.test.pages.ReactAssayDesignerPage;
 import org.labkey.test.params.FieldDefinition;
 import org.labkey.test.util.DataRegionTable;
+import org.labkey.test.util.Ext4Helper;
 import org.labkey.test.util.ExtHelper;
 import org.labkey.test.util.LogMethod;
 import org.labkey.test.util.PortalHelper;
@@ -46,6 +47,7 @@ import org.labkey.test.util.SimpleHttpResponse;
 import org.labkey.test.util.WikiHelper;
 import org.labkey.test.util.luminex.LuminexGuideSetHelper;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import java.io.File;
 import java.util.Calendar;
@@ -408,6 +410,15 @@ public final class LuminexGuideSetTest extends LuminexTest
 
         _guideSetHelper.goToLeveyJenningsGraphPage(TEST_ASSAY_LUM, "Standard1");
         _guideSetHelper.setUpLeveyJenningsGraphParams("GS Analyte B");
+
+        // GH Issue 1977: guide set details show the EC50 rows when the curve fit data is in another folder
+        clickButton("Details", 0);
+        WebElement metricsTable = Locator.tagWithClass("table", "gsMetricDetails").waitForElement(getDriver(), WAIT_FOR_JAVASCRIPT);
+        String metricsText = metricsTable.getText();
+        assertTrue("Guide set details should show the EC50 4PL row", metricsText.contains("EC50 4PL"));
+        assertFalse("Guide set details should not show the EC50 5PL row", metricsText.contains("EC50 5PL"));
+        click(Ext4Helper.Locators.ext4Button("Cancel"));
+        shortWait().until(ExpectedConditions.stalenessOf(metricsTable));
 
         // check 4PL ec50 trending plot
         click(Locator.tagWithText("span", "EC50 - 4PL"));
