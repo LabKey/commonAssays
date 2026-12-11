@@ -25,7 +25,6 @@
     public void addClientDependencies(ClientDependencies dependencies)
     {
         dependencies.add("luminexLeveyJennings");
-        dependencies.add("experiment/QCFlagToggleWindow.js");
         dependencies.add("fileAddRemoveIcon.css");
     }
 %>
