@@ -8,13 +8,13 @@
 
         function init() {
 
-            Ext.get('manage-signaldata-link').update(LABKEY.Utils.textLink({
+            document.getElementById('manage-signaldata-link').innerHTML = LABKEY.Utils.textLink({
                 text: 'Manage assay design',
                 href: LABKEY.ActionURL.buildURL('assay', 'designer', undefined, {
                     rowId: LABKEY.page.assay.id,
                     providerName: LABKEY.page.assay.type
                 })
-            }));
+            });
 
             // Initialize the display grid
             var qwp = new LABKEY.QueryWebPart({
@@ -25,21 +25,23 @@
             });
 
             // Bind search
-            Ext.get(Ext.DomQuery.select('input[name="runs-search"]')[0]).on('keyup', function(evt, el) {
-                var value = Ext.get(el).getValue();
-                var filter = LABKEY.Filter.create('WRAPPEDROWID/Search', value, LABKEY.Filter.Types.CONTAINS);
+            var searchTimer;
+            document.querySelector('input[name="runs-search"]').addEventListener('keyup', function(evt) {
+                var value = evt.target.value;
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function() {
+                    var filter = LABKEY.Filter.create('WRAPPEDROWID/Search', value, LABKEY.Filter.Types.CONTAINS);
 
-                if (value) {
-                    qwp.getDataRegion().replaceFilter(filter, filter);
-                }
-                else {
-                    qwp.getDataRegion().removeFilter(filter);
-                }
-            }, undefined /* scope */, {
-                buffer: 250
+                    if (value) {
+                        qwp.getDataRegion().replaceFilter(filter, filter);
+                    }
+                    else {
+                        qwp.getDataRegion().removeFilter(filter);
+                    }
+                }, 250);
             });
         }
 
-        Ext.onReady(init);
+        LABKEY.Utils.onReady(init);
     })();
 </script>
