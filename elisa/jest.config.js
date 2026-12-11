@@ -6,8 +6,12 @@
 module.exports = {
     globals: {
         LABKEY: {
-            contextPath: ''
-        }
+            contextPath: '',
+            user: {
+                displayName: 'Bill',
+                id: 1004,
+            },
+        },
     },
     moduleFileExtensions: [
         'tsx',
