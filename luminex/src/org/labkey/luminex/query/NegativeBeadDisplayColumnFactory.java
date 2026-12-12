@@ -73,8 +73,7 @@ public class NegativeBeadDisplayColumnFactory implements DisplayColumnFactory
                     });
                     """;
 
-                return HtmlStringBuilder.of()
-                    .append(DOM.createHtml(SCRIPT(JavaScriptFragment.unsafe(script))))
+                return HtmlStringBuilder.of(DOM.createHtml(SCRIPT(JavaScriptFragment.unsafe(script))))
                     .append(_displayName).getHtmlString();
             }
 

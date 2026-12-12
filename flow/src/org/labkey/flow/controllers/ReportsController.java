@@ -326,8 +326,7 @@ public class ReportsController extends BaseFlowController
         {
             r = getReport(getViewContext(), form);
 
-            HtmlStringBuilder sb = HtmlStringBuilder.of();
-            sb.append("Delete report: ").append(r.getDescriptor().getReportName()).append("?");
+            HtmlStringBuilder sb = HtmlStringBuilder.of("Delete report: ").append(r.getDescriptor().getReportName()).append("?");
 
             if (r.saveToDomain())
                 sb.append(" All saved report results will also be deleted.");
