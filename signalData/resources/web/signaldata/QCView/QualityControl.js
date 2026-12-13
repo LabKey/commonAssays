@@ -69,7 +69,7 @@ Ext4.define('LABKEY.SignalData.QualityControl', {
 
                                     var runIds = [];
 
-                                    Ext.each(runs.rows, function(row) {
+                                    Ext4.each(runs.rows, function(row) {
                                         runIds.push(row['RowId'].value);
                                     });
 

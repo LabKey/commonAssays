@@ -144,7 +144,7 @@ LABKEY.SignalData.initializeUploadForm = function(metadataFormElId, metadataFile
                     url: LABKEY.ActionURL.buildURL("assay", "assayFileUpload", LABKEY.ActionURL.getContainer()),
                     params: { protocolId: assay.id, fileName: metadataTSVId + '.txt', fileContent: this.getTsvInput() },
                     success: function(response) {
-                        var data = new LABKEY.Exp.Data(Ext.util.JSON.decode(response.responseText));
+                        var data = new LABKEY.Exp.Data(JSON.parse(response.responseText));
                         formSubmitted(data);
                     },
                     failure: formFailed
