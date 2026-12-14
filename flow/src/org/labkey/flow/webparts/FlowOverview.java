@@ -193,8 +193,7 @@ public class FlowOverview extends Overview
             ExpSampleType st = protocol.getSampleType();
             if (st != null)
             {
-                HtmlStringBuilder sb = HtmlStringBuilder.of();
-                sb.unsafeAppend("There are <a href=\"").append(protocol.urlShowSamples().toString()).unsafeAppend("\">").append(protocol.getSamples(st, getUser()).size()).unsafeAppend(" sample descriptions</a> in this folder.");
+                HtmlStringBuilder sb = HtmlStringBuilder.unsafe("There are <a href=\"").append(protocol.urlShowSamples().toString()).unsafeAppend("\">").append(protocol.getSamples(st, getUser()).size()).unsafeAppend(" sample descriptions</a> in this folder.");
 
                 ret.setStatusHTML(sb.getHtmlString());
 
