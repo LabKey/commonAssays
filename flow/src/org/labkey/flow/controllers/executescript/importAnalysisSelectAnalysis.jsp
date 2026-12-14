@@ -68,7 +68,7 @@ Browse the pipeline
         var fileBrowser;
         function selectRecord(path)
         {
-            Ext.get(inputId).dom.value=path;
+            document.getElementById(inputId).value=path;
             if (path)
             {
                 document.getElementById("browseWorkspace").checked = true;

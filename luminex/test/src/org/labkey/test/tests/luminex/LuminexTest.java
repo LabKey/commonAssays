@@ -36,6 +36,7 @@ import org.labkey.test.Locator;
 import org.labkey.test.TestFileUtils;
 import org.labkey.test.TestTimeoutException;
 import org.labkey.test.components.assay.AssayConstants;
+import org.labkey.test.components.bootstrap.ModalDialog;
 import org.labkey.test.components.html.BootstrapMenu;
 import org.labkey.test.components.html.Checkbox;
 import org.labkey.test.pages.ReactAssayDesignerPage;
@@ -50,6 +51,7 @@ import org.labkey.test.util.PortalHelper;
 import org.labkey.test.util.QCAssayScriptHelper;
 import org.labkey.test.util.RReportHelper;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import java.io.File;
 import java.io.IOException;
@@ -703,31 +705,37 @@ public abstract class LuminexTest extends BaseWebDriverTest
     private void verifyQCFlagLink(String analyteName, String expectedFlag)
     {
         click(Locator.linkContainingText(expectedFlag).index(0));
-        _extHelper.waitForExt3Mask(WAIT_FOR_JAVASCRIPT);
-        sleep(1500);
-        assertTextPresent("PCV", 3);
-        assertTextPresent("%CV", 1);
+        ModalDialog dialog = new ModalDialog.ModalDialogFinder(getDriver()).withTitle("Run QC Flags").waitFor();
 
         //verify text is in expected form
         waitForText("Standard1 " + analyteName + " - " + isotype + " " + conjugate + " under threshold for AUC");
+        // Count visible dialog text; assertTextPresent counts page HTML, where the row aria-labels repeat the flag type
+        String dialogText = dialog.getBodyText(); // Waits out the fade-in, during which raw getText() returns ""
+        assertEquals("PCV flags in QC flag dialog", 1, StringUtils.countMatches(dialogText, "PCV"));
+        assertEquals("%CV descriptions in QC flag dialog", 1, StringUtils.countMatches(dialogText, "%CV"));
 
-        //verify unchecking a box  removes the flag
-        Locator aucCheckBox = Locator.xpath("//div[text()='AUC']/../../td/div/div[contains(@class, 'check')]");
-        click(aucCheckBox);
-        clickButton("Save", 0);
-        _extHelper.waitForExt3MaskToDisappear(WAIT_FOR_JAVASCRIPT);
+        //verify unchecking a box removes the flag
+        toggleQCFlag(dialog, "AUC");
+        clickAndWait(Locator.button("Save").findElement(dialog));
 
         Locator strikeoutAUC = Locator.xpath("//span[contains(@style, 'line-through') and  text()='AUC']");
         waitForElement(strikeoutAUC);
 
         //verify rechecking a box adds the flag back
         click(strikeoutAUC);
-        _extHelper.waitForExt3Mask(WAIT_FOR_JAVASCRIPT);
-        waitAndClick(aucCheckBox);
-        clickButton("Save", 0);
-        _extHelper.waitForExt3MaskToDisappear(WAIT_FOR_JAVASCRIPT);
+        dialog = new ModalDialog.ModalDialogFinder(getDriver()).withTitle("Run QC Flags").waitFor();
+        toggleQCFlag(dialog, "AUC");
+        clickAndWait(Locator.button("Save").findElement(dialog));
         waitForText(expectedFlag);
         assertElementNotPresent(strikeoutAUC);
+    }
+
+    protected void toggleQCFlag(ModalDialog dialog, String flagType)
+    {
+        Locator checkbox = Locator.tag("tr").withChild(Locator.tagWithText("td", flagType))
+                .descendant(Locator.checkboxByName("enabled"));
+        // The dialog fades in, so its checkboxes exist before they can be clicked
+        shortWait().until(ExpectedConditions.elementToBeClickable(checkbox.waitForElement(dialog, WAIT_FOR_JAVASCRIPT))).click();
     }
 
     @LogMethod

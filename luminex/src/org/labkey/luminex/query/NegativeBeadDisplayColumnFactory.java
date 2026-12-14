@@ -23,7 +23,6 @@ import org.labkey.api.data.DataColumn;
 import org.labkey.api.data.DisplayColumn;
 import org.labkey.api.data.DisplayColumnFactory;
 import org.labkey.api.data.RenderContext;
-import org.labkey.api.util.DOM;
 import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.JavaScriptFragment;
@@ -73,8 +72,7 @@ public class NegativeBeadDisplayColumnFactory implements DisplayColumnFactory
                     });
                     """;
 
-                return HtmlStringBuilder.of()
-                    .append(DOM.createHtml(SCRIPT(JavaScriptFragment.unsafe(script))))
+                return HtmlStringBuilder.of(SCRIPT(JavaScriptFragment.unsafe(script)))
                     .append(_displayName).getHtmlString();
             }
 

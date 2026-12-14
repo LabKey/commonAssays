@@ -234,7 +234,7 @@
                             ExpMaterial sample = _sampleTypeSamples.get(sampleIndex);
                             String name = sample.getName();
                             ActionURL url = sample.detailsURL();
-                            HtmlString comment = sample.getComment() != null ? HtmlStringBuilder.of().unsafeAppend(" title='").append(sample.getComment()).unsafeAppend("'").getHtmlString() : HtmlString.EMPTY_STRING;
+                            HtmlString comment = sample.getComment() != null ? HtmlStringBuilder.unsafe(" title='").append(sample.getComment()).unsafeAppend("'").getHtmlString() : HtmlString.EMPTY_STRING;
                             String iconCls = StringUtils.isNotEmpty(sample.getComment()) ? FlagColumnRenderer.flagEnabledCls() : "";
                       %>
                           "<tr>" +

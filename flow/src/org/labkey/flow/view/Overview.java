@@ -61,8 +61,7 @@ public class Overview implements HasHtmlString
     @Override
     public HtmlString getHtmlString()
     {
-        HtmlStringBuilder ret = HtmlStringBuilder.of();
-        ret.unsafeAppend("<div class=\"labkey-overview\">\n");
+        HtmlStringBuilder ret = HtmlStringBuilder.unsafe("<div class=\"labkey-overview\">\n");
         if (!StringUtils.isEmpty(_title))
         {
             ret.unsafeAppend("<b>");
@@ -203,8 +202,7 @@ public class Overview implements HasHtmlString
         @Override
         public HtmlString getHtmlString()
         {
-            HtmlStringBuilder ret = HtmlStringBuilder.of();
-            ret.unsafeAppend("<li style=\"padding-bottom:0.5em\" class=\"labkey-indented");
+            HtmlStringBuilder ret = HtmlStringBuilder.unsafe("<li style=\"padding-bottom:0.5em\" class=\"labkey-indented");
             if (_status == Status.disabled)
             {
                 ret.append(" labkey-disabled");
@@ -279,8 +277,7 @@ public class Overview implements HasHtmlString
         @Override
         public HtmlString getHtmlString()
         {
-            HtmlStringBuilder ret = HtmlStringBuilder.of();
-            ret.unsafeAppend("<span class=\"action\">");
+            HtmlStringBuilder ret = HtmlStringBuilder.unsafe("<span class=\"action\">");
             if (!HtmlString.isEmpty(_explanatoryHTML))
             {
                 ret.unsafeAppend("<i>");

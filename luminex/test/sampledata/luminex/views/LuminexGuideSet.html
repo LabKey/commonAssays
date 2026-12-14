@@ -67,7 +67,7 @@
                {
                    updateLog("Done" + " loading QWPs" + (loadedQWPsOnce ? " again" : ""), true);
                    updateLog("", true); // add a blank line
-                   Ext.get('qwp-div').update(""); // clear the QWP div
+                   document.getElementById('qwp-div').innerHTML = ""; // clear the QWP div
                    loadedQWPsOnce = true;
                }
            }
@@ -236,6 +236,6 @@
 
     function updateLog(newHtml, newLine){
         logHtml += (newLine ? "<br/>" : "") + newHtml;
-        Ext.get('log-info').update(logHtml);
+        document.getElementById('log-info').innerHTML = logHtml;
     }
 </script>
