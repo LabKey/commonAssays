@@ -1182,8 +1182,12 @@ public class MS2Schema extends UserSchema
                 executor.execute(insertSQL);
 
                 // Create indices on the two columns
-                executor.execute("CREATE INDEX IDX_" + shortName + "_NormalizedId ON " + tempTableName + "(NormalizedId)");
-                executor.execute("CREATE INDEX IDX_" + shortName + "_ProteinGroupId ON " + tempTableName + "(ProteinGroupId)");
+                SQLFragment normalizedIdIndex = new SQLFragment();
+                normalizedIdIndex.setSqlUnsafe("CREATE INDEX IDX_" + shortName + "_NormalizedId ON " + tempTableName + "(NormalizedId)");
+                executor.execute(normalizedIdIndex);
+                SQLFragment proteinGroupIdIndex = new SQLFragment();
+                proteinGroupIdIndex.setSqlUnsafe("CREATE INDEX IDX_" + shortName + "_ProteinGroupId ON " + tempTableName + "(ProteinGroupId)");
+                executor.execute(proteinGroupIdIndex);
 
                 // Figure out the minimum group id that contains a protein (SeqId) that's also in this group
                 String updateSubQuery = "SELECT MIN(MinNormalizedId) AS NewNormalizedId, GroupId FROM \n" +
@@ -1192,9 +1196,10 @@ public class MS2Schema extends UserSchema
                         MS2Manager.getTableInfoProteinGroupMemberships() + " pg2 WHERE pg1.SeqId = pg2.SeqId AND " +
                         "g2.ProteinGroupId = pg1.ProteinGroupId AND g1.ProteinGroupId = pg2.ProteinGroupId) Innermost GROUP BY GroupId)";
 
-                String updateSQL = "UPDATE " + tempTableName + " SET NormalizedId = \n" +
+                SQLFragment updateSQL = new SQLFragment();
+                updateSQL.setSqlUnsafe("UPDATE " + tempTableName + " SET NormalizedId = \n" +
                         "(SELECT NewNormalizedId FROM (" + updateSubQuery + " x \n" +
-                        "WHERE GroupId = ProteinGroupId) WHERE NormalizedId != (SELECT NewNormalizedId FROM (" + updateSubQuery + " x WHERE GroupId = ProteinGroupId)";
+                        "WHERE GroupId = ProteinGroupId) WHERE NormalizedId != (SELECT NewNormalizedId FROM (" + updateSubQuery + " x WHERE GroupId = ProteinGroupId)");
 
                 int rowsUpdated;
                 do

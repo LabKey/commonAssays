@@ -260,7 +260,11 @@ public class FlowManager
     public FlowEntry getAttributeEntry(@NotNull AttributeType type, long rowId)
     {
         //_log.info("getAttributeEntry(" + type + ", " + rowId + ")");
-        Map<String, Object> row = new SqlSelector(getSchema(), "SELECT Container, Name, Id FROM " + attributeTable(type) + " WHERE RowId = ?", rowId).getMap();
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("Container, Name, Id")
+                .FROM().append(attributeTable(type))
+                .WHERE().unsafeAppend("RowId = ?", rowId);
+        Map<String, Object> row = new SqlSelector(getSchema(), sql).getMap();
         if (row == null)
         {
             return null;
@@ -1082,7 +1086,9 @@ public class FlowManager
         try (DbScope.Transaction transaction = scope.ensureTransaction())
         {
             deleteAttributes(sqlOIDs);
-            new SqlExecutor(getSchema()).execute("DELETE FROM flow.Object WHERE RowId IN (" + sqlOIDs.getSQL() + ")", sqlOIDs.getParamsArray());
+            new SqlExecutor(getSchema()).execute(new SQLFragment()
+                    .DELETE_FROM().unsafeAppend("flow.Object")
+                    .WHERE().unsafeAppend("RowId").IN().LP().append(sqlOIDs).RP());
             transaction.commit();
         }
         finally
@@ -1432,9 +1438,9 @@ public class FlowManager
 
     public int getObjectCount(Container container, ObjectType type)
     {
-        String sqlFCSFileCount = "SELECT COUNT(flow.object.rowid) FROM flow.object\n" +
-                "WHERE flow.object.container = ? AND flow.object.typeid = ?";
-        return new SqlSelector(getSchema(), sqlFCSFileCount, container.getId(), type.getTypeId()).getObject(Integer.class);
+        SQLFragment sqlFCSFileCount = SQLFragment.unsafe("SELECT COUNT(flow.object.rowid) FROM flow.object\n" +
+                "WHERE flow.object.container = ? AND flow.object.typeid = ?", container.getId(), type.getTypeId());
+        return new SqlSelector(getSchema(), sqlFCSFileCount).getObject(Integer.class);
     }
 
     // counts FCSFiles in Keyword runs
@@ -1542,34 +1548,33 @@ public class FlowManager
 
     public int getRunCount(Container container, ObjectType type)
     {
-        String sqlFCSRunCount = """
+        SQLFragment sqlFCSRunCount = SQLFragment.unsafe("""
                 SELECT COUNT (DISTINCT d.runid) FROM exp.data d INNER JOIN flow.object o ON
                 o.dataid = d.rowid
                 AND d.container = ?
                 AND d.container = o.container
-                AND o.typeid = ?""";
-        return new SqlSelector(getSchema(), sqlFCSRunCount, container.getId(), type.getTypeId()).getObject(Integer.class);
+                AND o.typeid = ?""", container.getId(), type.getTypeId());
+        return new SqlSelector(getSchema(), sqlFCSRunCount).getObject(Integer.class);
     }
 
     public int getFCSRunCount(Container container)
     {
-        String sqlFCSRunCount = """
+        SQLFragment sqlFCSRunCount = SQLFragment.unsafe("""
                 SELECT COUNT (r.RowId) FROM exp.experimentrun r
                 WHERE r.RowId IN (SELECT d.runid FROM exp.data d INNER JOIN flow.object o ON
                 o.dataid = d.rowid
                 AND d.container = ?
                 AND d.container = o.container
-                AND o.typeid = ?) AND r.FilePathRoot IS NOT NULL""";
-        return new SqlSelector(getSchema(), sqlFCSRunCount, container.getId(), ObjectType.fcsKeywords.getTypeId()).getObject(Integer.class);
+                AND o.typeid = ?) AND r.FilePathRoot IS NOT NULL""", container.getId(), ObjectType.fcsKeywords.getTypeId());
+        return new SqlSelector(getSchema(), sqlFCSRunCount).getObject(Integer.class);
     }
 
     public void deleteContainer(Container container)
     {
         SQLFragment sqlOIDs = new SQLFragment("SELECT flow.object.rowid FROM flow.object INNER JOIN exp.data ON flow.object.dataid = exp.data.rowid AND exp.data.container = ?", container.getId());
         deleteObjectIds(sqlOIDs, Collections.singleton(container));
-        new SqlExecutor(getSchema()).execute("DELETE FROM " + getTinfoKeywordAttr() + " WHERE container=?", container);
-        new SqlExecutor(getSchema()).execute("DELETE FROM " + getTinfoStatisticAttr() + " WHERE container=?", container);
-        new SqlExecutor(getSchema()).execute("DELETE FROM " + getTinfoGraphAttr() + " WHERE container=?", container);
+        for (TableInfo attrTable : List.of(getTinfoKeywordAttr(), getTinfoStatisticAttr(), getTinfoGraphAttr()))
+            new SqlExecutor(getSchema()).execute(new SQLFragment().DELETE_FROM().append(attrTable).WHERE().unsafeAppend("container = ?", container));
     }
 
     public void setFileDateForAllFCSFiles(@NotNull User user)
@@ -1609,7 +1614,7 @@ public class FlowManager
             public void updateStatistics(int currentRow) { }
         };
 
-        String sqlSelectDateTime = "" +
+        SQLFragment sqlSelectDateTime = SQLFragment.unsafe(
                 "SELECT\n" +
                 "       x.container,\n" +
                 "       x.rowid,\n" +
@@ -1654,14 +1659,15 @@ public class FlowManager
                 "                    INNER JOIN exp.propertydescriptor pd ON op.propertyid = pd.propertyid\n" +
                 "                    INNER JOIN exp.object o ON op.objectid = o.objectid\n" +
                 "             WHERE o.objecturi = d.lsid\n" +
-                "               AND pd.propertyuri = '" + fileDatePd.getPropertyURI() + "'\n" +
+                "               AND pd.propertyuri = ?\n" +
                 "            ) AS currentvalue\n" +
                 "\n" +
                 "     FROM flow.object fo\n" +
                 "            INNER JOIN exp.data d ON fo.dataid = d.rowid\n" +
-                "     WHERE fo.typeid = " + ObjectType.fcsKeywords._typeId + "\n" +
-                "        AND fo.container = '" + c.getId() + "'" +
-                "     ) x";
+                "     WHERE fo.typeid = ?\n" +
+                "        AND fo.container = ?" +
+                "     ) x",
+                fileDatePd.getPropertyURI(), ObjectType.fcsKeywords._typeId, c.getId());
 
         try (DbScope.Transaction tx = getSchema().getScope().ensureTransaction())
         {

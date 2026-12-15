@@ -1355,7 +1355,11 @@ public class ProteinController extends SpringActionController
         @Override
         public ModelAndView getView(AnnotationInsertionForm form, BindException errors)
         {
-            _insertion = new SqlSelector(ProteinSchema.getSchema(), "SELECT * FROM " + ProteinSchema.getTableInfoAnnotInsertions() + " WHERE InsertId = ?", form.getInsertId()).getObject(AnnotationInsertion.class);
+            SQLFragment sql = new SQLFragment()
+                    .SELECT().unsafeAppend("*")
+                    .FROM().append(ProteinSchema.getTableInfoAnnotInsertions())
+                    .WHERE().unsafeAppend("InsertId = ?", form.getInsertId());
+            _insertion = new SqlSelector(ProteinSchema.getSchema(), sql).getObject(AnnotationInsertion.class);
 
             return new JspView<>("/org/labkey/protein/view/annotLoadDetails.jsp", _insertion);
         }

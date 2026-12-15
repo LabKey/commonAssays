@@ -21,6 +21,7 @@ import org.apache.logging.log4j.LogManager;
 import org.labkey.api.arrays.DoubleArray;
 import org.labkey.api.data.ColumnInfo;
 import org.labkey.api.data.RenderContext;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SqlSelector;
 import org.labkey.api.query.FieldKey;
 import org.labkey.api.query.QueryService;
@@ -121,7 +122,12 @@ public class DeltaScanColumn extends AbstractPeptideDisplayColumn
 
         float ppLimit = 0.99f;
 
-        new SqlSelector(MS2Manager.getSchema(), "SELECT MIN(Scan) AS Scan, Peptide FROM " + MS2Manager.getTableInfoPeptides() + " WHERE (Fraction = ?) AND (PeptideProphet > .6) GROUP BY Peptide HAVING (MAX(PeptideProphet) > ?)", fraction.getFraction(), ppLimit).forEach(rs -> {
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("MIN(Scan) AS Scan, Peptide")
+                .FROM().append(MS2Manager.getTableInfoPeptides())
+                .WHERE().unsafeAppend("(Fraction = ?) AND (PeptideProphet > .6)", fraction.getFraction())
+                .GROUP_BY().unsafeAppend("Peptide HAVING (MAX(PeptideProphet) > ?)", ppLimit);
+        new SqlSelector(MS2Manager.getSchema(), sql).forEach(rs -> {
             xArray.add(MS2Peptide.hydrophobicity(rs.getString("Peptide")));
             yArray.add(rs.getInt("Scan"));
         });

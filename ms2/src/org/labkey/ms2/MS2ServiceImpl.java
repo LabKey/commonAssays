@@ -98,7 +98,10 @@ public class MS2ServiceImpl implements MS2Service
 
             executor.execute(updateProteinsSQL);
 
-            executor.execute("UPDATE " + MS2Manager.getTableInfoFastaRunMapping() + " SET FastaID = ? WHERE FastaID = ?", newFastaId, oldFastaId);
+            executor.execute(new SQLFragment()
+                    .UPDATE().append(MS2Manager.getTableInfoFastaRunMapping())
+                    .SET().unsafeAppend("FastaID = ?", newFastaId)
+                    .WHERE().unsafeAppend("FastaID = ?", oldFastaId));
             transaction.commit();
         }
     }

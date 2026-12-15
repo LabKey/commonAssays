@@ -27,6 +27,7 @@ import org.jfree.chart.renderer.xy.XYItemRenderer;
 import org.jfree.data.xy.XYSeries;
 import org.jfree.data.xy.XYSeriesCollection;
 import org.labkey.api.data.Container;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SqlSelector;
 import org.labkey.api.protein.ProteinService;
 import org.labkey.ms2.reader.PeptideProphetSummary;
@@ -140,20 +141,17 @@ public class PeptideProphetGraphs
 
     public static void renderObservedVsPPScore(HttpServletResponse response, Container c, long runId, int charge, boolean cumulative) throws IOException, SQLException
     {
-        String chargeSQL = "SELECT count(*) " +
-                        "FROM " + MS2Manager.getTableInfoPeptides().getSelectName() + " " +
-                        "WHERE Run = ? AND Charge = ?";
+        SQLFragment chargeSQL = new SQLFragment()
+                .SELECT().unsafeAppend("count(*)")
+                .FROM().append(MS2Manager.getTableInfoPeptides())
+                .WHERE().unsafeAppend("Run = ? AND Charge = ?", runId, charge);
         String negHitPrefix = ProteinService.NEGATIVE_HIT_PREFIX;
 
-        int total = new SqlSelector(MS2Manager.getSchema(),
-                        chargeSQL,
-                        runId, charge).getObject(Integer.class);
+        int total = new SqlSelector(MS2Manager.getSchema(), chargeSQL).getObject(Integer.class);
         int zeroScores = new SqlSelector(MS2Manager.getSchema(),
-                        chargeSQL + " AND PeptideProphet = 0",
-                        runId, charge).getObject(Integer.class);
+                new SQLFragment(chargeSQL).AND().unsafeAppend("PeptideProphet = 0")).getObject(Integer.class);
         int zeroScoresNegative = new SqlSelector(MS2Manager.getSchema(),
-                        chargeSQL + " AND PeptideProphet = 0 AND Protein LIKE ?",
-                        runId, charge, negHitPrefix + '%').getObject(Integer.class);
+                new SQLFragment(chargeSQL).AND().unsafeAppend("PeptideProphet = 0 AND Protein LIKE ?", negHitPrefix + '%')).getObject(Integer.class);
         int zeroScoresPositive = zeroScores - zeroScoresNegative;
 
         float ratioRandom = (float) zeroScoresPositive / (float) zeroScoresNegative;
@@ -166,12 +164,12 @@ public class PeptideProphetGraphs
         int count = 0;
         float score = 0.0f;
 
-        ResultSet rs = new SqlSelector(MS2Manager.getSchema(),
-                "SELECT Protein, PeptideProphet " +
-                "FROM " + MS2Manager.getTableInfoPeptides().getSelectName() + " " +
-                "WHERE Run = ? AND Charge = ? " +
-                "ORDER BY PeptideProphet",
-                runId, charge).getResultSet();
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("Protein, PeptideProphet")
+                .FROM().append(MS2Manager.getTableInfoPeptides())
+                .WHERE().unsafeAppend("Run = ? AND Charge = ?", runId, charge)
+                .ORDER_BY().unsafeAppend("PeptideProphet");
+        ResultSet rs = new SqlSelector(MS2Manager.getSchema(), sql).getResultSet();
 
         while (rs.next())
         {

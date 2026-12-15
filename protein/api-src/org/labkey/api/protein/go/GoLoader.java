@@ -201,7 +201,7 @@ public abstract class GoLoader implements Closeable
         TableInfo ti = bean.tinfo;
 
         logStatus("Clearing table " + bean.tinfo);
-        new SqlExecutor(ProteinSchema.getSchema()).execute("TRUNCATE TABLE " + bean.tinfo);
+        new SqlExecutor(ProteinSchema.getSchema()).execute(SQLFragment.unsafe("TRUNCATE TABLE ").append(bean.tinfo));
 
         logStatus("Starting to load " + filename);
         BufferedReader isr = Readers.getReader(is);

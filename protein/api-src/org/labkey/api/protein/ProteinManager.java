@@ -63,16 +63,20 @@ public class ProteinManager
 
     public static SimpleProtein getSimpleProtein(int seqId)
     {
-        return new SqlSelector(ProteinSchema.getSchema(),
-                "SELECT SeqId, ProtSequence AS Sequence, Mass, Description, BestName, BestGeneName FROM " + ProteinSchema.getTableInfoSequences() + " WHERE SeqId = ?",
-                seqId).getObject(SimpleProtein.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("SeqId, ProtSequence AS Sequence, Mass, Description, BestName, BestGeneName")
+                .FROM().append(ProteinSchema.getTableInfoSequences())
+                .WHERE().unsafeAppend("SeqId = ?", seqId);
+        return new SqlSelector(ProteinSchema.getSchema(), sql).getObject(SimpleProtein.class);
     }
 
     private static SimpleProtein getSimpleProtein(String sequence, int organismId)
     {
-        return new SqlSelector(ProteinSchema.getSchema(),
-                "SELECT SeqId, ProtSequence AS Sequence, Mass, Description, BestName, BestGeneName FROM " + ProteinSchema.getTableInfoSequences() + " WHERE Hash = ? AND OrgId = ?",
-                hashSequence(sequence), organismId).getObject(SimpleProtein.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("SeqId, ProtSequence AS Sequence, Mass, Description, BestName, BestGeneName")
+                .FROM().append(ProteinSchema.getTableInfoSequences())
+                .WHERE().unsafeAppend("Hash = ? AND OrgId = ?", hashSequence(sequence), organismId);
+        return new SqlSelector(ProteinSchema.getSchema(), sql).getObject(SimpleProtein.class);
     }
 
     public static CoverageProtein getCoverageProtein(int seqId)
@@ -200,9 +204,11 @@ public class ProteinManager
         if (identifierType == null)
             return null;
 
-        Integer identTypeId = new SqlSelector(ProteinSchema.getSchema(),
-                "SELECT MIN(identTypeId) FROM " + ProteinSchema.getTableInfoIdentTypes() + " WHERE LOWER(name) = ?",
-                identifierType.toLowerCase()).getObject(Integer.class);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("MIN(identTypeId)")
+                .FROM().append(ProteinSchema.getTableInfoIdentTypes())
+                .WHERE().unsafeAppend("LOWER(name) = ?", identifierType.toLowerCase());
+        Integer identTypeId = new SqlSelector(ProteinSchema.getSchema(), sql).getObject(Integer.class);
 
         if (identTypeId == null)
         {
@@ -240,11 +246,13 @@ public class ProteinManager
     {
         final MultiValuedMap<String, String> map = new ArrayListValuedHashMap<>();
 
-        new SqlSelector(ProteinSchema.getSchema(),
-                "SELECT T.name AS name, I.identifier\n" +
-                        "FROM " + ProteinSchema.getTableInfoIdentifiers() + " I INNER JOIN " + ProteinSchema.getTableInfoIdentTypes() + " T ON I.identtypeid = T.identtypeid\n" +
-                        "WHERE seqId = ?",
-                seqid).forEach(rs -> {
+        SQLFragment sql = new SQLFragment()
+                .SELECT().unsafeAppend("T.name AS name, I.identifier")
+                .FROM().append(ProteinSchema.getTableInfoIdentifiers()).unsafeAppend(" I")
+                .INNER_JOIN().append(ProteinSchema.getTableInfoIdentTypes()).unsafeAppend(" T")
+                .ON().unsafeAppend("I.identtypeid = T.identtypeid")
+                .WHERE().unsafeAppend("seqId = ?", seqid);
+        new SqlSelector(ProteinSchema.getSchema(), sql).forEach(rs -> {
             String name = rs.getString(1).toLowerCase();
             String id = rs.getString(2);
             if (name.startsWith("go_"))
@@ -258,15 +266,25 @@ public class ProteinManager
     public static Set<String> getOrganismsFromId(int id)
     {
         Set<String> retVal = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        List<String> rvString = new SqlSelector(ProteinSchema.getSchema(),
-                "SELECT annotVal FROM " + ProteinSchema.getTableInfoAnnotations() + " WHERE annotTypeId in (SELECT annotTypeId FROM " + ProteinSchema.getTableInfoAnnotationTypes() + " WHERE name " + ProteinSchema.getSqlDialect().getCharClassLikeOperator() + " '%Organism%') AND SeqId = ?",
-                id).getArrayList(String.class);
+        SQLFragment annotationSql = new SQLFragment()
+                .SELECT().unsafeAppend("annotVal")
+                .FROM().append(ProteinSchema.getTableInfoAnnotations())
+                .WHERE().unsafeAppend("annotTypeId").IN().LP()
+                .SELECT().unsafeAppend("annotTypeId")
+                .FROM().append(ProteinSchema.getTableInfoAnnotationTypes())
+                .WHERE().unsafeAppend("name ").append(ProteinSchema.getSqlDialect().getCharClassLikeOperatorAsSql()).unsafeAppend(" '%Organism%'").RP()
+                .AND().unsafeAppend("SeqId = ?", id);
+        List<String> rvString = new SqlSelector(ProteinSchema.getSchema(), annotationSql).getArrayList(String.class);
 
         retVal.addAll(rvString);
 
-        SQLFragment sql = new SQLFragment("SELECT " + ProteinSchema.getSchema().getSqlDialect().concatenate("genus", "' '", "species") +
-                " FROM " + ProteinSchema.getTableInfoOrganisms() + " WHERE OrgId = " +
-                "(SELECT OrgId FROM " + ProteinSchema.getTableInfoSequences() + " WHERE SeqId = ?)", id);
+        SQLFragment sql = new SQLFragment()
+                .SELECT().append(ProteinSchema.getSqlDialect().concatenate(SQLFragment.unsafe("genus"), SQLFragment.unsafe("' '"), SQLFragment.unsafe("species")))
+                .FROM().append(ProteinSchema.getTableInfoOrganisms())
+                .WHERE().unsafeAppend("OrgId = ").LP()
+                .SELECT().unsafeAppend("OrgId")
+                .FROM().append(ProteinSchema.getTableInfoSequences())
+                .WHERE().unsafeAppend("SeqId = ?", id).RP();
         String org = new SqlSelector(ProteinSchema.getSchema(), sql).getObject(String.class);
         retVal.add(org);
 
@@ -294,12 +312,13 @@ public class ProteinManager
         String url = cacheURLs.get(identType);
         if (url == null)
         {
-            url = new SqlSelector(ProteinSchema.getSchema(),
-                    "SELECT S.url\n" +
-                            "FROM " + ProteinSchema.getTableInfoInfoSources() + " S INNER JOIN " + ProteinSchema.getTableInfoIdentTypes() +" T " +
-                            "ON S.sourceId = T.cannonicalSourceId\n" +
-                            "WHERE T.name=?",
-                    identType).getObject(String.class);
+            SQLFragment sql = new SQLFragment()
+                    .SELECT().unsafeAppend("S.url")
+                    .FROM().append(ProteinSchema.getTableInfoInfoSources()).unsafeAppend(" S")
+                    .INNER_JOIN().append(ProteinSchema.getTableInfoIdentTypes()).unsafeAppend(" T")
+                    .ON().unsafeAppend("S.sourceId = T.cannonicalSourceId")
+                    .WHERE().unsafeAppend("T.name = ?", identType);
+            url = new SqlSelector(ProteinSchema.getSchema(), sql).getObject(String.class);
             cacheURLs.put(identType, null==url ? NOTFOUND : url);
         }
         if (null == url || NOTFOUND.equals(url))
@@ -346,15 +365,23 @@ public class ProteinManager
     public static void deleteFastaFile(int fastaId)
     {
         SqlExecutor executor = new SqlExecutor(ProteinSchema.getSchema());
-        executor.execute("DELETE FROM " + ProteinSchema.getTableInfoFastaSequences() + " WHERE FastaId = ?", fastaId);
-        executor.execute("UPDATE " + ProteinSchema.getTableInfoFastaFiles() + " SET Loaded=NULL WHERE FastaId = ?", fastaId);
-        executor.execute("DELETE FROM " + ProteinSchema.getTableInfoFastaFiles() + " WHERE FastaId = ?", fastaId);
+        executor.execute(new SQLFragment()
+                .DELETE_FROM().append(ProteinSchema.getTableInfoFastaSequences())
+                .WHERE().unsafeAppend("FastaId = ?", fastaId));
+        executor.execute(new SQLFragment()
+                .UPDATE().append(ProteinSchema.getTableInfoFastaFiles())
+                .SET().unsafeAppend("Loaded = NULL")
+                .WHERE().unsafeAppend("FastaId = ?", fastaId));
+        executor.execute(new SQLFragment()
+                .DELETE_FROM().append(ProteinSchema.getTableInfoFastaFiles())
+                .WHERE().unsafeAppend("FastaId = ?", fastaId));
     }
 
     public static void deleteAnnotationInsertion(int id)
     {
-        SQLFragment sql = new SQLFragment("DELETE FROM " + ProteinSchema.getTableInfoAnnotInsertions() + " WHERE InsertId = ?");
-        sql.add(id);
+        SQLFragment sql = new SQLFragment()
+                .DELETE_FROM().append(ProteinSchema.getTableInfoAnnotInsertions())
+                .WHERE().unsafeAppend("InsertId = ?", id);
 
         new SqlExecutor(ProteinSchema.getSchema()).execute(sql);
     }

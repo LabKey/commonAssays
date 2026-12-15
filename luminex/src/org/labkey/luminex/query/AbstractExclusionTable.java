@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import org.labkey.api.data.Container;
 import org.labkey.api.data.ContainerFilter;
 import org.labkey.api.data.ForeignKey;
+import org.labkey.api.data.SQLFragment;
 import org.labkey.api.data.SqlExecutor;
 import org.labkey.api.data.Table;
 import org.labkey.api.data.TableInfo;
@@ -169,7 +170,10 @@ public abstract class AbstractExclusionTable extends AbstractLuminexTable
             {
                 // Delete from the analyte mapping table first. If we don't have a rowId, we'll just let the call to
                 // super.deleteRow() indicate the error to the caller
-                new SqlExecutor(getDbTable().getSchema()).execute("DELETE FROM " + _analyteMappingTable + " WHERE " + _fkColumnName + " = ?", rowId);
+                SQLFragment sql = new SQLFragment()
+                        .DELETE_FROM().append(_analyteMappingTable)
+                        .WHERE().appendIdentifier(_fkColumnName).unsafeAppend(" = ?", rowId);
+                new SqlExecutor(getDbTable().getSchema()).execute(sql);
             }
         }
 
