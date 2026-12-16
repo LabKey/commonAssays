@@ -20,7 +20,6 @@ import org.labkey.api.assay.AbstractAssayProvider;
 import org.labkey.api.data.ColumnInfo;
 import org.labkey.api.data.JdbcType;
 import org.labkey.api.data.SQLFragment;
-import org.labkey.api.data.Table;
 import org.labkey.api.data.TableInfo;
 import org.labkey.api.query.ExprColumn;
 import org.labkey.api.query.FieldKey;
@@ -161,7 +160,7 @@ public class FCSFileCoalescingColumn extends ExprColumn
         for (FieldKey pkCol : pkCols)
         {
             frag.append(and);
-            frag.append(parentAlias).append(".").append(pkCol);
+            frag.append(parentAlias).append(".").appendIdentifier(pkCol.getName());
             frag.append(" = ");
             frag.append(name).append(".").appendIdentifier(columnMap.get(pkCol).getAlias());
             and = " AND ";
