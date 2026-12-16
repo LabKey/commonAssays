@@ -160,9 +160,9 @@ public class FCSFileCoalescingColumn extends ExprColumn
         for (FieldKey pkCol : pkCols)
         {
             frag.append(and);
-            frag.append(parentAlias).append(".").appendIdentifier(pkCol.getName());
-            frag.append(" = ");
-            frag.append(name).append(".").appendIdentifier(columnMap.get(pkCol).getAlias());
+            frag.appendDottedIdentifiers(parentAlias, pkCol.getName());
+            frag.unsafeAppend(" = ");
+            frag.appendDottedIdentifiers(name, columnMap.get(pkCol).getAlias());
             and = " AND ";
         }
 
