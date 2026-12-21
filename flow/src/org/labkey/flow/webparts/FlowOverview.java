@@ -64,7 +64,7 @@ public class FlowOverview extends Overview
     boolean _requiresCompensation;
     boolean _compensationSeparateStep;
 
-    public FlowOverview(User user, Container container) throws Exception
+    public FlowOverview(User user, Container container)
     {
         super(user, container);
         PipelineService pipeService = PipelineService.get();

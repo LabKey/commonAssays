@@ -37,7 +37,7 @@
     else
         isStandardView = grouping.equals("query");
 
-    HtmlString helpHtml = DOM.createHtmlFragment(DOM.TABLE(
+    HtmlString helpHtml = HtmlString.of(DOM.TABLE(
         DOM.TR(
             DOM.TD(DOM.at(style, "vertical-align: top; white-space:nowrap;"), DOM.B("Standard")),
             DOM.TD(HtmlString.NBSP, "Shows peptides. If you choose columns from ProteinProphet or the search engine assigned protein, the peptides will be grouped under those columns. Use Grid Views->Customize Grid to change the column list.")

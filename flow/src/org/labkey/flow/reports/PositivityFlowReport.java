@@ -25,6 +25,7 @@ import org.labkey.api.exp.PropertyDescriptor;
 import org.labkey.api.exp.PropertyType;
 import org.labkey.api.query.FieldKey;
 import org.labkey.api.reports.report.ReportDescriptor;
+import org.labkey.api.util.DOM;
 import org.labkey.api.util.LinkBuilder;
 import org.labkey.api.util.Tuple3;
 import org.labkey.api.view.ActionURL;
@@ -172,9 +173,10 @@ public class PositivityFlowReport extends FilterFlowReport
             ActionURL editICSMetadataURL = protocol.urlFor(ProtocolController.EditICSMetadataAction.class);
             editICSMetadataURL.addReturnUrl(currentURL);
 
-            return HtmlView.unsafe(
-                    "<p class='labkey-error'>Positivity report requires configuring flow experiment metadata for study and background information before running.</p>" +
-                    LinkBuilder.labkeyLink("Edit Metadata", editICSMetadataURL));
+            return new HtmlView(DOM.createHtmlFragment(
+                    DOM.P(DOM.cl("labkey-error"), "Positivity report requires configuring flow experiment metadata for study and background information before running."),
+                    LinkBuilder.labkeyLink("Edit Metadata", editICSMetadataURL)
+            ));
         }
         else
         {

@@ -27,38 +27,49 @@ import org.labkey.api.assay.AssayProvider;
 import org.labkey.api.assay.AssayResultsView;
 import org.labkey.api.assay.AssayTableMetadata;
 import org.labkey.api.assay.AssayUrls;
-import org.labkey.api.data.*;
+import org.labkey.api.assay.actions.AssayHeaderView;
+import org.labkey.api.assay.actions.AssayRunUploadForm;
+import org.labkey.api.assay.transform.DataExchangeHandler;
+import org.labkey.api.data.Container;
+import org.labkey.api.data.ContainerFilter;
+import org.labkey.api.data.TableSelector;
+import org.labkey.api.exp.Lsid;
 import org.labkey.api.exp.PropertyDescriptor;
 import org.labkey.api.exp.PropertyType;
-import org.labkey.api.exp.Lsid;
 import org.labkey.api.exp.api.ExpData;
 import org.labkey.api.exp.api.ExpProtocol;
 import org.labkey.api.exp.api.ExperimentService;
 import org.labkey.api.exp.property.Domain;
 import org.labkey.api.exp.property.DomainProperty;
 import org.labkey.api.exp.property.PropertyService;
+import org.labkey.api.gwt.client.DefaultValueType;
 import org.labkey.api.module.ModuleLoader;
-import org.labkey.api.assay.transform.DataExchangeHandler;
+import org.labkey.api.pipeline.PipelineProvider;
 import org.labkey.api.query.FieldKey;
 import org.labkey.api.query.QueryView;
 import org.labkey.api.security.User;
-import org.labkey.api.security.permissions.InsertPermission;
 import org.labkey.api.security.permissions.DeletePermission;
-import org.labkey.api.assay.actions.AssayRunUploadForm;
-import org.labkey.api.assay.actions.AssayHeaderView;
-import org.labkey.api.study.assay.*;
-import org.labkey.api.util.HtmlString;
+import org.labkey.api.security.permissions.InsertPermission;
+import org.labkey.api.study.assay.ParticipantVisitResolverType;
+import org.labkey.api.util.FileType;
 import org.labkey.api.util.PageFlowUtil;
 import org.labkey.api.util.Pair;
-import org.labkey.api.util.FileType;
-import org.labkey.api.view.*;
-import org.labkey.api.gwt.client.DefaultValueType;
-import org.labkey.api.pipeline.PipelineProvider;
+import org.labkey.api.view.ActionURL;
+import org.labkey.api.view.HtmlView;
+import org.labkey.api.view.HttpView;
+import org.labkey.api.view.NavTree;
+import org.labkey.api.view.ViewContext;
+import org.springframework.beans.PropertyValue;
 import org.springframework.validation.BindException;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.beans.PropertyValue;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * User: kevink
@@ -237,7 +248,7 @@ public class ViabilityAssayProvider extends AbstractAssayProvider
     @Override
     public HttpView<?> getDataDescriptionView(AssayRunUploadForm form)
     {
-        return new HtmlView(HtmlString.of("Currently the only supported file type is the Guava comma separated values (.csv) file format."));
+        return HtmlView.of("Currently the only supported file type is the Guava comma separated values (.csv) file format.");
     }
 
     @Override

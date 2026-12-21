@@ -35,11 +35,11 @@ import org.labkey.api.query.FieldKey;
 import org.labkey.api.query.QuerySchema;
 import org.labkey.api.query.QueryService;
 import org.labkey.api.reports.ReportService;
-import org.labkey.api.reports.report.r.RReport;
 import org.labkey.api.reports.report.ReportDescriptor;
 import org.labkey.api.reports.report.ScriptReportDescriptor;
+import org.labkey.api.reports.report.r.RReport;
+import org.labkey.api.util.DOM;
 import org.labkey.api.util.DateUtil;
-import org.labkey.api.util.PageFlowUtil;
 import org.labkey.api.view.ActionURL;
 import org.labkey.api.view.HtmlView;
 import org.labkey.api.view.HttpView;
@@ -406,7 +406,7 @@ public abstract class FilterFlowReport extends FlowReport
         HttpView plot = r.renderReport(context);
         return new VBox(
                 plot,
-                HtmlView.unsafe("<textarea style='display:none;' cols=120 rows=30>" + PageFlowUtil.filter(_query) + "</textarea>")
+                new HtmlView(DOM.TEXTAREA(DOM.at(DOM.Attribute.style, "display:none;", DOM.Attribute.cols, 120, DOM.Attribute.rows, 30), _query))
         );
     }
 
