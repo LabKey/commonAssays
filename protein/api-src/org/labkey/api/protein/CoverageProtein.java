@@ -556,8 +556,7 @@ public class CoverageProtein extends SimpleProtein
                 trimmedPeptide= _sequence.substring(range.start,(range.start + range.length));
                 if (showRunViewUrl != null)
                 {
-                    onClickScript = "window.open('" +  showRunViewUrl + "&MS2Peptides.TrimmedPeptide~eq=" + trimmedPeptide
-                            +"', 'showMatchingPeptides');";
+                    onClickScript = "window.open(" + PageFlowUtil.jsString(showRunViewUrl + "&MS2Peptides.TrimmedPeptide~eq=" + trimmedPeptide) + ", 'showMatchingPeptides');";
                 }
             }
 
