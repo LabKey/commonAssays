@@ -606,7 +606,7 @@ public class CoverageProtein extends SimpleProtein
                         if (!_forCoverageMapExport)
                             details.add(varmod);
                     }
-                    label = linkText;
+                    label = PageFlowUtil.filter(linkText);
                     if (!_forCoverageMapExport)
                     {
                         var showIntensity = range.pepcounts.intensityRank != 0;
