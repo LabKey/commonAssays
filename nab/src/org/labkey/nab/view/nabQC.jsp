@@ -28,9 +28,9 @@
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="java.util.List" %>
 <%@ page import="java.util.Map" %>
-<%@ page import="static org.labkey.api.util.DOM.cl" %>
 <%@ page import="static org.labkey.api.util.DOM.DIV" %>
 <%@ page import="static org.labkey.api.util.DOM.createHtml" %>
+<%@ page import="static org.labkey.api.util.DOM.LK.errorClass" %>
 <%@ page extends="org.labkey.api.jsp.JspBase" %>
 <%!
     @Override
@@ -71,7 +71,7 @@
     }
     catch (Exception e)
     {
-        errorMsg = createHtml(DIV(cl("labkey-error"), "Error loading QC view: " + e.getMessage()));
+        errorMsg = createHtml(DIV(errorClass(), "Error loading QC view: " + e.getMessage()));
     }
 %>
 

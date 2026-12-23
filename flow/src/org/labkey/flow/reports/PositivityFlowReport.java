@@ -174,7 +174,7 @@ public class PositivityFlowReport extends FilterFlowReport
             editICSMetadataURL.addReturnUrl(currentURL);
 
             return new HtmlView(DOM.createHtmlFragment(
-                    DOM.P(DOM.cl("labkey-error"), "Positivity report requires configuring flow experiment metadata for study and background information before running."),
+                    DOM.P(DOM.LK.errorClass(), "Positivity report requires configuring flow experiment metadata for study and background information before running."),
                     LinkBuilder.labkeyLink("Edit Metadata", editICSMetadataURL)
             ));
         }
