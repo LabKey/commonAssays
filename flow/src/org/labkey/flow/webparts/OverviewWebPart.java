@@ -16,10 +16,11 @@
 
 package org.labkey.flow.webparts;
 
-import org.labkey.api.util.HtmlString;
-import org.labkey.api.view.*;
+import org.labkey.api.view.BaseWebPartFactory;
+import org.labkey.api.view.HtmlView;
+import org.labkey.api.view.SimpleWebPartFactory;
+import org.labkey.api.view.ViewContext;
 import org.labkey.flow.controllers.FlowController;
-import org.labkey.flow.view.Overview;
 
 public class OverviewWebPart extends HtmlView
 {
@@ -29,9 +30,9 @@ public class OverviewWebPart extends HtmlView
         FACTORY.addLegacyNames("Flow Overview");
     }
 
-    public OverviewWebPart(ViewContext portalCtx) throws Exception
+    public OverviewWebPart(ViewContext portalCtx)
     {
-        super(HtmlString.unsafe(new FlowOverview(portalCtx.getUser(), portalCtx.getContainer()).toString()));
+        super(new FlowOverview(portalCtx.getUser(), portalCtx.getContainer()));
         setTitle("Flow Experiment Management");
 
         // slight hackery see initFlow()

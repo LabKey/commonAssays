@@ -33,6 +33,17 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BiFunction;
 
+import static org.labkey.api.util.DOM.Attribute.style;
+import static org.labkey.api.util.DOM.BR;
+import static org.labkey.api.util.DOM.DIV;
+import static org.labkey.api.util.DOM.TABLE;
+import static org.labkey.api.util.DOM.TD;
+import static org.labkey.api.util.DOM.TH;
+import static org.labkey.api.util.DOM.TR;
+import static org.labkey.api.util.DOM.at;
+import static org.labkey.api.util.DOM.cl;
+import static org.labkey.api.util.DOM.createHtmlFragment;
+
 public class CoverageProtein extends SimpleProtein
 {
     private static final Logger _log = LogManager.getLogger(CoverageProtein.class);
@@ -535,7 +546,7 @@ public class CoverageProtein extends SimpleProtein
             String trimmedPeptide;
             String onClickScript = null;
             double mass;
-            StringBuilder details;
+            List<Object> details;
             String continuationLeft = "";
             String continuationRight = "";
             PeptideCounts counts;
@@ -545,8 +556,7 @@ public class CoverageProtein extends SimpleProtein
                 trimmedPeptide= _sequence.substring(range.start,(range.start + range.length));
                 if (showRunViewUrl != null)
                 {
-                    onClickScript = "window.open('" +  showRunViewUrl + "&MS2Peptides.TrimmedPeptide~eq=" + trimmedPeptide
-                            +"', 'showMatchingPeptides');";
+                    onClickScript = "window.open(" + PageFlowUtil.jsString(showRunViewUrl + "&MS2Peptides.TrimmedPeptide~eq=" + trimmedPeptide) + ", 'showMatchingPeptides');";
                 }
             }
 
@@ -576,15 +586,15 @@ public class CoverageProtein extends SimpleProtein
                     if (colsNextRow>0)
                         continuationRight=" &gt;&gt; ";
 
-                    details = new StringBuilder();
+                    details = new ArrayList<>();
 
                     if(!_forCoverageMapExport)
                     {
                         mass = getSequenceMass(_sequence.substring(range.start,(range.start + range.length)));
-                        details.append(String.format("Mass: %.2f ", mass));
+                        details.add(String.format("Mass: %.2f ", mass));
                         if (_combinedPeptideCharacteristics.isEmpty()) // ms2 usage
                         {
-                            details.append(String.format("<br/> Total Scans: %d", counts.countScans));
+                            Collections.addAll(details, BR(), String.format(" Total Scans: %d", counts.countScans));
                         }
                     }
 
@@ -593,28 +603,31 @@ public class CoverageProtein extends SimpleProtein
                         String varmod = String.format("%d(%s)", counts.getCountModifications().get(modStr), modStr );
                         linkText += " / " + varmod;
                         if (!_forCoverageMapExport)
-                            details.append(PageFlowUtil.filter(varmod));
+                            details.add(varmod);
                     }
-                    label = linkText;
+                    label = PageFlowUtil.filter(linkText);
                     if (!_forCoverageMapExport)
                     {
                         var showIntensity = range.pepcounts.intensityRank != 0;
                         var showConfidence = range.pepcounts.confidenceRank != 0;
 
-                        details.append(String.format("<br/>Start: %d", range.pepcounts.startIndex + 1));
-                        details.append(String.format("<br/>End: %d", range.pepcounts.endIndex + 1));
-                        details.append(String.format("<br/>Unmodified: %d", counts.getCountUnmodifiedPeptides()));
+                        Collections.addAll(details,
+                            BR(), String.format("Start: %d", range.pepcounts.startIndex + 1),
+                            BR(), String.format("End: %d", range.pepcounts.endIndex + 1),
+                            BR(), String.format("Unmodified: %d", counts.getCountUnmodifiedPeptides()));
                         if (showIntensity)
                         {
-                            details.append(String.format("<br/>Intensity Rank: %d", range.pepcounts.intensityRank));
-                            details.append(String.format("<br/>Raw Intensity: %.3E", range.pepcounts.rawIntensity));
-                            details.append(String.format("<br/>Log 10 Base Intensity: %.2f", range.pepcounts.intensity));
+                            Collections.addAll(details,
+                                BR(), String.format("Intensity Rank: %d", range.pepcounts.intensityRank),
+                                BR(), String.format("Raw Intensity: %.3E", range.pepcounts.rawIntensity),
+                                BR(), String.format("Log 10 Base Intensity: %.2f", range.pepcounts.intensity));
                         }
                         if (showConfidence)
                         {
-                            details.append(String.format("<br/>Confidence Score Rank: %d", range.pepcounts.confidenceRank));
-                            details.append(String.format("<br/>Raw Confidence: %f", range.pepcounts.rawConfidence));
-                            details.append(String.format("<br/>Log 10 Base Confidence Score: %.2f", range.pepcounts.confidence));
+                            Collections.addAll(details,
+                                BR(), String.format("Confidence Score Rank: %d", range.pepcounts.confidenceRank),
+                                BR(), String.format("Raw Confidence: %f", range.pepcounts.rawConfidence),
+                                BR(), String.format("Log 10 Base Confidence Score: %.2f", range.pepcounts.confidence));
                         }
                         if (range.pepcounts.modifiedSequence != null)
                         {
@@ -622,43 +635,24 @@ public class CoverageProtein extends SimpleProtein
                                     !_modifiedPeptides.isEmpty() &&
                                     _modifiedPeptides.get(range.pepcounts.getSequence()).size() > 1)
                             {
-                                details.append("<table class='modified-details-table'>");
-                                details.append("<tr>");
-                                details.append("<th>Modified Forms</th>");
-                                details.append("<th>Log</th>");
-                                if (showIntensity)
-                                {
-
-                                    details.append("<th>Raw Intensity</th>");
-                                }
-                                if (showConfidence)
-                                {
-                                    details.append("<th>Raw Confidence</th>");
-                                }
-                                details.append("</tr>");
-
-                                for (PeptideCharacteristic pep : _modifiedPeptides.get(range.pepcounts.getSequence()))
-                                {
-                                    details.append("<tr>");
-                                    details.append("<td>").append(PageFlowUtil.filter(pep.getModifiedSequence())).append("</td>");
-                                    if (showIntensity)
-                                    {
-                                        details.append(String.format("<td>%.2f</td>", pep.getIntensity()));
-                                        details.append("<td>").append(String.format("%.3E",pep.getRawIntensity())).append("</td>");
-                                    }
-                                    if (showConfidence)
-                                    {
-                                        details.append(String.format("<td>%.2f</td>", pep.getConfidence()));
-                                        details.append("<td>").append(pep.getRawConfidence()).append("</td>");
-                                    }
-                                    details.append("</tr>");
-                                }
-                                details.append("</table>");
+                                details.add(TABLE(cl("modified-details-table"),
+                                    TR(
+                                        TH("Modified Forms"),
+                                        TH("Log"),
+                                        showIntensity ? TH("Raw Intensity") : null,
+                                        showConfidence ? TH("Raw Confidence") : null
+                                    ),
+                                    _modifiedPeptides.get(range.pepcounts.getSequence()).stream().map(pep -> TR(
+                                        TD(pep.getModifiedSequence()),
+                                        showIntensity ? List.of(TD(String.format("%.2f", pep.getIntensity())), TD(String.format("%.3E", pep.getRawIntensity()))) : null,
+                                        showConfidence ? List.of(TD(String.format("%.2f", pep.getConfidence())), TD(String.valueOf(pep.getRawConfidence()))) : null
+                                    ))
+                                ));
                             }
 
                         }
-                        label = PageFlowUtil.popupHelp(HtmlString.unsafe(details.toString()), "Peptide Details")
-                                .link(HtmlString.unsafe("<div style=\"color:" + PageFlowUtil.filter(range.pepcounts.foregroundColor) +"\">" + PageFlowUtil.filter(linkText) + "</div>"))
+                        label = PageFlowUtil.popupHelp(createHtmlFragment(details), "Peptide Details")
+                                .link(DIV(at(style, "color:" + range.pepcounts.foregroundColor), linkText))
                                 .script(onClickScript)
                                 .width(250)
                                 .toString();

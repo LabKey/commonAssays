@@ -24,6 +24,7 @@ import org.labkey.api.query.DetailsURL;
 import org.labkey.api.query.QuerySettings;
 import org.labkey.api.security.permissions.DeletePermission;
 import org.labkey.api.security.permissions.InsertPermission;
+import org.labkey.api.util.DOM;
 import org.labkey.api.view.ActionURL;
 import org.labkey.api.view.GridView;
 import org.labkey.api.view.HtmlView;
@@ -33,7 +34,6 @@ import org.springframework.validation.BindException;
 
 import java.util.Collections;
 
-import static org.labkey.api.util.PageFlowUtil.filter;
 
 public class CustomProteinListView extends VBox
 {
@@ -74,7 +74,11 @@ public class CustomProteinListView extends VBox
         if (!context.getContainer().isProject())
         {
             ActionURL link = ProteinController.getBeginURL(context.getContainer().getProject());
-            HtmlView noteView = HtmlView.unsafe("This list only shows protein lists that have been loaded into this folder. When constructing queries, <a href=\"" + filter(link) + "\">annotations in the project</a> are visible from all the folders in that project.");
+            HtmlView noteView = new HtmlView(DOM.createHtmlFragment(
+                "This list only shows protein lists that have been loaded into this folder. When constructing queries, ",
+                DOM.A(DOM.at(DOM.Attribute.href, link), "annotations in the project"),
+                " are visible from all the folders in that project."
+            ));
             addView(noteView);
         }
         addView(gridView);

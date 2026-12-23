@@ -18,6 +18,10 @@ package org.labkey.viability;
 
 import org.apache.commons.lang3.StringUtils;
 import org.labkey.api.action.SpringActionController;
+import org.labkey.api.assay.AbstractAssayProvider;
+import org.labkey.api.assay.AssayUrls;
+import org.labkey.api.assay.PreviouslyUploadedDataCollector;
+import org.labkey.api.assay.actions.UploadWizardAction;
 import org.labkey.api.data.ActionButton;
 import org.labkey.api.data.ButtonBar;
 import org.labkey.api.data.DataRegion;
@@ -38,12 +42,10 @@ import org.labkey.api.query.ValidationException;
 import org.labkey.api.security.RequiresPermission;
 import org.labkey.api.security.permissions.ReadPermission;
 import org.labkey.api.study.actions.StudyPickerColumn;
-import org.labkey.api.assay.actions.UploadWizardAction;
-import org.labkey.api.assay.AbstractAssayProvider;
-import org.labkey.api.assay.AssayUrls;
 import org.labkey.api.study.assay.ParticipantVisitResolverType;
-import org.labkey.api.assay.PreviouslyUploadedDataCollector;
+import org.labkey.api.util.DOM;
 import org.labkey.api.util.GUID;
+import org.labkey.api.util.HtmlString;
 import org.labkey.api.util.PageFlowUtil;
 import org.labkey.api.view.HtmlView;
 import org.labkey.api.view.HttpView;
@@ -135,9 +137,9 @@ public class ViabilityAssayUploadWizardAction extends UploadWizardAction<Viabili
                 "</script>\n";
 
         VBox vbox = new VBox();
-        vbox.addView(HtmlView.unsafe("<style type='text/css'>input { font-family: monospace; }</style>"));
+        vbox.addView(new HtmlView(DOM.STYLE(DOM.at(DOM.Attribute.type, "text/css"), "input { font-family: monospace; }")));
         vbox.addView(view);
-        vbox.addView(HtmlView.unsafe(sb));
+        vbox.addView(new HtmlView(HtmlString.unsafe(sb)));
         return vbox;
     }
 

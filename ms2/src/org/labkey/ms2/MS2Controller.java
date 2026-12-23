@@ -122,6 +122,7 @@ import org.labkey.api.util.DOM;
 import org.labkey.api.util.FileUtil;
 import org.labkey.api.util.Formats;
 import org.labkey.api.util.HtmlString;
+import org.labkey.api.util.HtmlStringBuilder;
 import org.labkey.api.util.LinkBuilder;
 import org.labkey.api.util.NetworkDrive;
 import org.labkey.api.util.OptionBuilder;
@@ -817,15 +818,15 @@ public class MS2Controller extends SpringActionController
 
             VBox result = new VBox();
 
-            String nextPrevStr = "";
+            HtmlStringBuilder nextPrev = HtmlStringBuilder.of();
             if (null != previousURL) {
-                 nextPrevStr += LinkBuilder.labkeyLink("Previous", previousURL);
+                 nextPrev.append(LinkBuilder.labkeyLink("Previous", previousURL));
             }
             if (null != nextURL) {
-                 nextPrevStr += LinkBuilder.labkeyLink("Next", nextURL);
+                 nextPrev.append(LinkBuilder.labkeyLink("Next", nextURL));
             }
-            if (!nextPrevStr.isEmpty()) {
-                result.addView(HtmlView.unsafe(nextPrevStr));
+            if (!nextPrev.isEmpty()) {
+                result.addView(new HtmlView(nextPrev));
             }
 
             ShowPeptideContext ctx = new ShowPeptideContext(form, run, peptide, currentURL, previousURL, nextURL, showGzURL, modificationHref(run), getContainer(), getUser());
@@ -3394,7 +3395,7 @@ public class MS2Controller extends SpringActionController
                 // offer it as a choice in the case of protein groups
                 bean.enableAllPeptidesFeature = !("proteinprophet".equalsIgnoreCase(form.getGrouping()) || proteinCount > 1 || !showPeptides);
 
-                addView(HtmlView.unsafe("<a name=\"Protein" + i + "\"></a>"));
+                addView(new HtmlView(DOM.A(DOM.at(DOM.Attribute.name, "Protein" + i))));
                 protein.setPeptides(peptides);
                 if (peptides != null)
                 {
@@ -3452,7 +3453,7 @@ public class MS2Controller extends SpringActionController
                 CurrentFilterView peptideCountsView = new CurrentFilterView(null, sqlSummaries);
                 peptideCountsView.setFrame(FrameType.NONE);
                 gridView.setFrame(FrameType.NONE);
-                VBox vBox = new VBox(peptideCountsView, HtmlView.unsafe("<a name=\"Peptides\"></a>"), gridView);
+                VBox vBox = new VBox(peptideCountsView, new HtmlView(DOM.A(DOM.at(DOM.Attribute.name, "Peptides"))), gridView);
                 vBox.setFrame(FrameType.PORTAL);
                 vBox.setTitle("Peptides");
                 vBox.enableExpandCollapse("Peptides", false);
