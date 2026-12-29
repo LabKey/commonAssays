@@ -1096,6 +1096,8 @@ public class MS2Controller extends SpringActionController
         @Override
         public boolean handlePost(ManageViewsForm form, BindException errors)
         {
+            // Reject a bad value before deleting any views
+            DefaultViewType viewType = parseEnumParameter(DefaultViewType.class, form.getDefaultViewType(), "defaultViewType");
             String[] viewNames = form.getViewsToDelete();
 
             if (null != viewNames)
@@ -1124,8 +1126,6 @@ public class MS2Controller extends SpringActionController
                     m.save();
                 }
             }
-
-            DefaultViewType viewType = DefaultViewType.valueOf(form.getDefaultViewType());
 
             String viewName = null;
             if (viewType == DefaultViewType.Standard)
@@ -1711,7 +1711,7 @@ public class MS2Controller extends SpringActionController
             {
                 return PivotType.run;
             }
-            return PivotType.valueOf(_pivotType);
+            return parseEnumParameter(PivotType.class, _pivotType, "pivotType");
         }
 
         public String getPivotType()

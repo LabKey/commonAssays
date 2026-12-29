@@ -502,7 +502,7 @@ public class ProteinController extends SpringActionController
 
             String lookupStringColumnName = null;
 
-            CustomAnnotationType type = CustomAnnotationType.valueOf(form.getAnnotationType());
+            CustomAnnotationType type = parseEnumParameter(CustomAnnotationType.class, form.getAnnotationType(), "annotationType");
 
             if (rows.isEmpty())
             {
@@ -1093,7 +1093,7 @@ public class ProteinController extends SpringActionController
 
         public NameType lookupNameType()
         {
-            return NameType.valueOf(getNameType());
+            return parseEnumParameter(NameType.class, getNameType(), "nameType");
         }
 
         @SuppressWarnings("unused")

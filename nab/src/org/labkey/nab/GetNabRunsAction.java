@@ -19,6 +19,7 @@ import org.labkey.api.action.ApiResponse;
 import org.labkey.api.action.ApiSimpleResponse;
 import org.labkey.api.action.ApiVersion;
 import org.labkey.api.action.ReadOnlyApiAction;
+import org.labkey.api.action.SpringActionController;
 import org.labkey.api.assay.AssayProtocolSchema;
 import org.labkey.api.assay.AssayProvider;
 import org.labkey.api.assay.AssayService;
@@ -138,9 +139,7 @@ public class GetNabRunsAction extends ReadOnlyApiAction<GetNabRunsAction.GetNabR
 
         if (form.getContainerFilter() != null)
         {
-            // If the user specified an incorrect filter, throw an IllegalArgumentException
-            ContainerFilter.Type containerFilterType =
-                ContainerFilter.Type.valueOf(form.getContainerFilter());
+            ContainerFilter.Type containerFilterType = SpringActionController.parseEnumParameter(ContainerFilter.Type.class, form.getContainerFilter(), "containerFilter");
             settings.setContainerFilterName(containerFilterType.name());
         }
 
