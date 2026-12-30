@@ -1707,11 +1707,7 @@ public class MS2Controller extends SpringActionController
         @NotNull
         public PivotType getPivotTypeEnum()
         {
-            if (_pivotType == null)
-            {
-                return PivotType.run;
-            }
-            return parseEnumParameter(PivotType.class, _pivotType, "pivotType");
+            return parseEnumParameter(PivotType.class, _pivotType, "pivotType", PivotType.run);
         }
 
         public String getPivotType()
