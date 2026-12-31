@@ -111,7 +111,7 @@ public class AttributeController extends BaseFlowController
                 if (_type == null)
                     throw new NotFoundException();
 
-                _attributeType = AttributeType.valueOf(_type);
+                _attributeType = parseEnumParameter(AttributeType.class, _type, Param.type.name());
             }
 
             return _attributeType;
