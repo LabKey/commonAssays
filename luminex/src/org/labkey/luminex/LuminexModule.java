@@ -46,7 +46,7 @@ public class LuminexModule extends DefaultModule
     @Override
     public @Nullable Double getSchemaVersion()
     {
-        return 26.001;
+        return 27.000;
     }
 
     @Override
